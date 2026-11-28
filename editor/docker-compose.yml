@@ -41,6 +41,7 @@ services:
       - ./flagge:/usr/share/nginx/flagge:ro
       - ./antraege/web:/usr/share/nginx/antraege:ro
       - ./pack/admin:/usr/share/nginx/pack-admin:ro
+      - ./pack/seite:/usr/share/nginx/pack-seite:ro
 
 volumes:
   bytebin: {}

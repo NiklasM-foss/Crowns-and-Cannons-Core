@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Crowns &amp; Cannons Modpack</title>
+<meta name="description" content="Aktueller Stand des Modpacks Crowns &amp; Cannons: alle Mods, Ressourcenpakete und Shader, die der Crowns-Helfer installiert.">
+<link rel="icon" href="/flagge/logo.png">
+<style>
+  :root { --bg:#16130f; --karte:#221d17; --rand:#3a3128; --text:#efe6d8; --leise:#a89b88; --gold:#d8a74a; --gruen:#4caf6a; --rot:#d0574b; --blau:#4f8fd8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color:var(--gold); }
+  header { display:flex; gap:14px; align-items:center; padding:16px; border-bottom:1px solid var(--rand); max-width:1100px; margin:0 auto; }
+  header img { width:48px; height:48px; image-rendering:pixelated; }
+  h1 { margin:0; font-size:1.3rem; color:var(--gold); }
+  .sub { margin:0; color:var(--leise); font-size:.92rem; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  .karte { background:var(--karte); border:1px solid var(--rand); border-radius:10px; padding:16px; margin-bottom:14px; }
+  h2 { margin:0 0 10px; font-size:1.05rem; }
+  .leise { color:var(--leise); font-size:.88rem; }
+  .fehler { color:var(--rot); }
+  .werte { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; }
+  .wert { min-width:0; overflow-wrap:anywhere; }
+  header > div, .karte { min-width:0; }
+  .wert { background:#1a1612; border:1px solid var(--rand); border-radius:8px; padding:10px 12px; }
+  .wert b { display:block; font-size:1.35rem; color:var(--gold); font-variant-numeric:tabular-nums; }
+  .wert span { color:var(--leise); font-size:.85rem; }
+  code { background:#120f0c; border:1px solid var(--rand); border-radius:6px; padding:1px 6px; font-size:.88rem; overflow-wrap:anywhere; }
+  .knoepfe { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .knopf { display:inline-block; padding:8px 14px; border-radius:8px; font-weight:600; text-decoration:none; background:var(--gold); color:#1a140c; }
+  .knopf.zweit { background:#3a3128; color:var(--text); }
+  .werkzeug { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { padding:6px 12px; border-radius:99px; border:1px solid var(--rand); background:#1a1612; color:var(--text); font:inherit; font-size:.88rem; cursor:pointer; }
+  .chip[aria-pressed=true] { background:var(--gold); color:#1a140c; border-color:var(--gold); font-weight:600; }
+  input[type=search] { flex:1 1 220px; min-width:0; padding:8px 10px; border-radius:8px; border:1px solid var(--rand); background:#120f0c; color:var(--text); font:inherit; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--rand); vertical-align:top; }
+  th { color:var(--leise); font-weight:600; position:sticky; top:0; background:var(--karte); }
+  td.zahl, th.zahl { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .name { font-weight:600; }
+  .datei { color:var(--leise); font-size:.8rem; overflow-wrap:anywhere; }
+  .q { display:inline-block; padding:1px 8px; border-radius:99px; font-size:.78rem; font-weight:600; white-space:nowrap; }
+  .q.modrinth { background:rgba(76,175,106,.2); color:#7fd69a; }
+  .q.curseforge { background:rgba(216,167,74,.2); color:var(--gold); }
+  .q.server { background:rgba(79,143,216,.2); color:#8db8ec; }
+  .tabwrap { max-height:70vh; overflow:auto; }
+  footer { max-width:1100px; margin:0 auto; padding:8px 16px 24px; color:var(--leise); font-size:.82rem; }
+  @media (max-width: 640px) {
+    header { padding:12px 16px; }
+    main { padding:12px 16px; }
+    th.kat, td.kat, th.quelle, td.quelle { display:none; }
+    .tabwrap { max-height:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <img src="/flagge/logo.png" alt="">
+  <div>
+    <h1>Crowns &amp; Cannons Modpack</h1>
+    <p class="sub">Der aktuelle Stand, auf den der Crowns-Helfer jeden Spieler bringt.</p>
+  </div>
+</header>
+<main>
+  <section class="karte" id="stand">
+    <h2>Aktueller Stand</h2>
+    <p id="laden" class="leise">Wird geladen …</p>
+    <div class="werte" id="werte" hidden></div>
+    <p id="jvm" class="leise" hidden></p>
+  </section>
+
+  <section class="karte">
+    <h2>Crowns-Helfer</h2>
+    <p>Der Helfer sitzt in der Taskleiste und hält dein Modpack automatisch auf diesem Stand: Er lädt neue und
+      aktualisierte Dateien, entfernt alte Versionen aus dem Pack und setzt das nötige Java-Argument.
+      <b>Eigene Mods, die du selbst hinzugefügt hast, fasst er nie an.</b></p>
+    <p class="leise">Vorher einmal das Modpack ganz normal über die CurseForge-App installieren.</p>
+    <div class="knoepfe">
+      <a class="knopf" href="https://github.com/NiklasM-foss/Crowns-Helfer/releases/latest">Windows: Crowns-Helfer.bat</a>
+      <a class="knopf zweit" href="https://github.com/NiklasM-foss/Crowns-Helfer/releases/latest">CachyOS / Arch</a>
+      <a class="knopf zweit" href="https://github.com/NiklasM-foss/Crowns-Helfer/releases/latest">Andere Linux-Systeme</a>
+      <a class="knopf zweit" href="https://github.com/NiklasM-foss/Crowns-Helfer#installation">Anleitung</a>
+    </div>
+  </section>
+
+  <section class="karte" id="liste" hidden>
+    <h2>Inhalt</h2>
+    <div class="werkzeug">
+      <div class="chips" id="chips" role="group" aria-label="Art"></div>
+      <input type="search" id="suche" placeholder="Suchen, z.B. create oder xaero" aria-label="Suchen">
+    </div>
+    <p class="leise" id="treffer"></p>
+    <div class="tabwrap">
+      <table>
+        <thead><tr><th>Name</th><th class="kat">Art</th><th class="quelle">Quelle</th><th class="zahl">Größe</th></tr></thead>
+        <tbody id="zeilen"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer>Die Liste kommt direkt aus <a href="crowns.json">crowns.json</a>, derselben Datei, die der Helfer liest.
+  Quelle: woher der Helfer die Datei lädt (Modrinth, CurseForge oder dieser Server).</footer>
+
+<script>
+(function () {
+  "use strict";
+  var ARTEN = { mod: "Mods", rp: "Ressourcenpakete", dp: "Datenpakete", shader: "Shader", kubejs: "KubeJS" };
+  var EINZAHL = { mod: "Mod", rp: "Ressourcenpaket", dp: "Datenpaket", shader: "Shader", kubejs: "KubeJS" };
+  var dateien = [], art = "", suche = "";
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function groesse(b) {
+    if (!b && b !== 0) return "";
+    if (b >= 1048576) return (b / 1048576).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " MB";
+    return Math.max(1, Math.round(b / 1024)).toLocaleString("de-DE") + " KB";
+  }
+
+  // Lesbarer Name aus dem Dateinamen: Endung, Versionen und Loader weg
+  function anzeigeName(d) {
+    var n = (d.name || d.pfad.split("/").pop()).replace(/\.(jar|zip|js|json|txt)$/i, "");
+    var ohne = n.replace(/\[[^\]]*\]|\([^)]*\)/g, " ");
+    var teile = ohne.split(/[-_+ ]+/).filter(Boolean), raus = [];
+    var stopp = /^(v?\d|mc\d|forge|neoforge|fabric|quilt|universal|all|common|release|beta|alpha|build)/i;
+    var i = 0;
+    while (i < teile.length && /^v?[\d.]+$/.test(teile[i])) i++; // Versionen vorne ueberspringen
+    for (; i < teile.length; i++) {
+      if (raus.length && stopp.test(teile[i])) break;
+      raus.push(teile[i]);
+    }
+    var s = raus.join(" ").replace(/^[^A-Za-z]+/, "").replace(/([a-z])([A-Z])/g, "$1 $2").trim();
+    if (!s || !/[A-Za-z]{2}/.test(s)) s = (n.match(/[A-Za-z]{2,}/g) || [n]).join(" ");
+    // kleingeschriebene Woerter gross anfangen lassen, "of", "and" usw. nicht
+    return s.split(" ").map(function (w, k) {
+      if (k > 0 && /^(of|and|the|for|to|in|on|a|an)$/.test(w)) return w;
+      return w === w.toLowerCase() ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+    }).join(" ");
+  }
+
+  function quelle(d) {
+    var q = (d.quellen && d.quellen[0]) || "";
+    if (q.indexOf("modrinth.com") >= 0) return ["modrinth", "Modrinth"];
+    if (q.indexOf("forgecdn.net") >= 0 || q.indexOf("curseforge.com") >= 0) return ["curseforge", "CurseForge"];
+    return ["server", "Server"];
+  }
+
+  function seite(d) {
+    if (d.seite) return d.seite;
+    if (d.schluessel && d.schluessel.indexOf("mr:") === 0) return "https://modrinth.com/project/" + d.schluessel.slice(3);
+    return "";
+  }
+
+  function wert(zahl, text) {
+    return '<div class="wert"><b>' + esc(zahl) + "</b><span>" + esc(text) + "</span></div>";
+  }
+
+  function zeichnen() {
+    var q = suche.toLowerCase();
+    var liste = dateien.filter(function (d) {
+      return (!art || d.kategorie === art) && (!q || d._name.toLowerCase().indexOf(q) >= 0 || d.pfad.toLowerCase().indexOf(q) >= 0);
+    });
+    document.getElementById("treffer").textContent = liste.length + " von " + dateien.length + " Dateien";
+    document.getElementById("zeilen").innerHTML = liste.map(function (d) {
+      var qu = quelle(d), url = seite(d);
+      var name = url ? '<a class="name" href="' + esc(url) + '" rel="noopener">' + esc(d._name) + "</a>" : '<span class="name">' + esc(d._name) + "</span>";
+      return "<tr><td>" + name + '<div class="datei">' + esc(d.pfad) + '</div></td><td class="kat">' + esc(EINZAHL[d.kategorie] || d.kategorie)
+        + '</td><td class="quelle"><span class="q ' + qu[0] + '">' + qu[1] + '</span></td><td class="zahl">' + groesse(d.groesse) + "</td></tr>";
+    }).join("") || '<tr><td colspan="4" class="leise">Nichts gefunden.</td></tr>';
+  }
+
+  function chips(zahlen) {
+    var html = '<button class="chip" data-art="" aria-pressed="true">Alle (' + dateien.length + ")</button>";
+    Object.keys(ARTEN).forEach(function (k) {
+      if (zahlen[k]) html += '<button class="chip" data-art="' + k + '" aria-pressed="false">' + ARTEN[k] + " (" + zahlen[k] + ")</button>";
+    });
+    var box = document.getElementById("chips");
+    box.innerHTML = html;
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest(".chip");
+      if (!b) return;
+      art = b.getAttribute("data-art");
+      Array.prototype.forEach.call(box.children, function (c) { c.setAttribute("aria-pressed", c === b ? "true" : "false"); });
+      zeichnen();
+    });
+  }
+
+  fetch("crowns.json", { cache: "no-store" }).then(function (r) {
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }).then(function (p) {
+    dateien = (p.dateien || []).map(function (d) { d._name = anzeigeName(d); return d; });
+    dateien.sort(function (a, b) { return a._name.localeCompare(b._name, "de", { sensitivity: "base" }); });
+    var zahlen = {}, summe = 0;
+    dateien.forEach(function (d) { zahlen[d.kategorie] = (zahlen[d.kategorie] || 0) + 1; summe += d.groesse || 0; });
+    var stand = p.stand ? p.stand.replace(/^(\d{4})-(\d{2})-(\d{2})/, "$3.$2.$1") : "unbekannt";
+    var w = wert(p.version || 0, "Pack-Version") + wert(stand, "Stand") + wert(zahlen.mod || 0, "Mods");
+    ["rp", "dp", "shader", "kubejs"].forEach(function (k) { if (zahlen[k]) w += wert(zahlen[k], ARTEN[k]); });
+    w += wert(groesse(summe), "Gesamtgröße");
+    var werte = document.getElementById("werte");
+    werte.innerHTML = w;
+    werte.hidden = false;
+    document.getElementById("laden").hidden = true;
+    if (p.jvm && p.jvm.length) {
+      var j = document.getElementById("jvm");
+      j.innerHTML = "Java-Argument (setzt der Helfer selbst): " + p.jvm.map(function (a) { return "<code>" + esc(a) + "</code>"; }).join(" ");
+      j.hidden = false;
+    }
+    if (!dateien.length) {
+      document.getElementById("laden").hidden = false;
+      document.getElementById("laden").textContent = "Es ist noch kein Pack veröffentlicht.";
+      return;
+    }
+    chips(zahlen);
+    document.getElementById("liste").hidden = false;
+    document.getElementById("suche").addEventListener("input", function (e) { suche = e.target.value.trim(); zeichnen(); });
+    zeichnen();
+  }).catch(function (e) {
+    var l = document.getElementById("laden");
+    l.className = "fehler";
+    l.textContent = "Die Pack-Liste konnte nicht geladen werden (" + e.message + "). Bitte später nochmal versuchen.";
+  });
+})();
+</script>
+</body>
+</html>
