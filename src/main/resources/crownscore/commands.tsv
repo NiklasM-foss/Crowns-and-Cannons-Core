@@ -58,6 +58,7 @@
 /postfach	ALLE	Öffnet dein Postfach: Entscheidungen, Kriegs- und Besatzungsmeldungen, Briefe an deine Nation. Admins sehen offene Anträge.
 /cccore staedte	ADMIN	Offene Stadtanträge im Postfach.
 /cccore staedte annehmen <Stadt>	ADMIN	Stadtantrag bestätigen.
+/cccore staedte groesse <Stadt> [Chunks|standard]	ADMIN	Stadtgebiet einer einzelnen Stadt in Chunks um die Mitte (0 bis 32, 4 = 9 x 9). Ohne Zahl zeigt es die Größe, standard nimmt wieder den Wert aus der Config.
 /cccore staedte ablehnen <Stadt> [Grund]	ADMIN	Stadtantrag ablehnen oder eine Stadt auflösen.
 /cccore staedte uebertragen <Stadt> <Nation>	ADMIN	Gibt eine Stadt samt Stadtgebiet einer anderen Nation. Hält sie damit alle Städte des Landes, bekommt sie das ganze Land.
 /cccore haendler setzen	ADMIN	Stellt einen Villager-Händler an deine Position. Rechtsklick öffnet das Kaufmenü, er ist nie ausverkauft.

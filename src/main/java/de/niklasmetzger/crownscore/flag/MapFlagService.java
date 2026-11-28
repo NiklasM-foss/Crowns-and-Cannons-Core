@@ -266,7 +266,7 @@ public final class MapFlagService {
                     st.sent.add(bild);
                 }
                 Nation n = d.nations.get(s.nation);
-                l.add(new CcNetwork.StadtEintrag(s.name, n == null ? s.nation : n.name, s.pos.getX(), s.pos.getZ(), s.bestaetigt, bild));
+                l.add(new CcNetwork.StadtEintrag(s.name, n == null ? s.nation : n.name, s.pos.getX(), s.pos.getZ(), s.bestaetigt, bild, s.radius()));
             }
             java.util.List<CcNetwork.Belagerung> sichtbareBl = new java.util.ArrayList<>();
             for (de.niklasmetzger.crownscore.data.Besatzung b : d.besatzungen) {

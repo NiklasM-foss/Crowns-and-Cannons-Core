@@ -168,9 +168,8 @@ public final class ClientMapFlags {
         for (CcNetwork.StadtEintrag s : staedte) {
             if (Math.abs(cx * 16 + 8 - s.x()) <= WAPPEN + 8 && Math.abs(cz * 16 + 8 - s.z()) <= WAPPEN + 8) return true;
         }
-        int r = gebiet;
         for (CcNetwork.StadtEintrag s : staedte) {
-            int sx = s.x() >> 4, sz = s.z() >> 4;
+            int sx = s.x() >> 4, sz = s.z() >> 4, r = s.gebiet();
             if (Math.abs(cx - sx) > r || Math.abs(cz - sz) > r) continue;
             if (Math.abs(cx - sx) == r || Math.abs(cz - sz) == r || (cx == sx && cz == sz)) return true;
         }
@@ -179,9 +178,9 @@ public final class ClientMapFlags {
 
     /** Stadt, in deren Gebiet der Block liegt, oder null. */
     public static CcNetwork.StadtEintrag stadtAn(int bx, int bz) {
-        int cx = bx >> 4, cz = bz >> 4, r = gebiet;
+        int cx = bx >> 4, cz = bz >> 4;
         for (CcNetwork.StadtEintrag s : staedte) {
-            if (Math.abs(cx - (s.x() >> 4)) <= r && Math.abs(cz - (s.z() >> 4)) <= r) return s;
+            if (Math.abs(cx - (s.x() >> 4)) <= s.gebiet() && Math.abs(cz - (s.z() >> 4)) <= s.gebiet()) return s;
         }
         return null;
     }
@@ -204,9 +203,8 @@ public final class ClientMapFlags {
                 }
             }
         }
-        int r = gebiet;
         for (CcNetwork.StadtEintrag s : staedte) {
-            int sx = s.x() >> 4, sz = s.z() >> 4;
+            int sx = s.x() >> 4, sz = s.z() >> 4, r = s.gebiet();
             int dx = cx - sx, dz = cz - sz;
             if (Math.abs(dx) > r || Math.abs(dz) > r) continue;
             int farbe = belagert(s.name()) ? xaero(0xE0, 0x20, 0x20, 0xF0)

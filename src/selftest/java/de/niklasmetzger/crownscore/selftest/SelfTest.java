@@ -784,6 +784,23 @@ public class SelfTest {
             check("Stadt: Amman liegt in Jordanien", de.niklasmetzger.crownscore.handel.StadtService.imLand(d, "JOR").stream().anyMatch(s -> s.name.equals("Testamman")), "");
             krieg[0] = de.niklasmetzger.crownscore.war.WarService.declare(server, nat("SAU"), jor, de.niklasmetzger.crownscore.data.WarType.KRIEG, "Selbsttest der Staedte", "TestAlpha");
         });
+        step("Stadtgroesse", () -> {
+            CrownsData d = CrownsData.get(server);
+            var s = de.niklasmetzger.crownscore.handel.StadtService.byName(d, "Testamman");
+            int standard = de.niklasmetzger.crownscore.config.CrownsConfig.STADT_GEBIET.get();
+            check("Stadtgroesse: ohne eigenen Wert gilt die Config", s.radius() == standard, String.valueOf(s.radius()));
+            String err = de.niklasmetzger.crownscore.handel.StadtService.groesse(server, "Testamman", 2);
+            check("Stadtgroesse: auf 2 Chunks gesetzt", err == null && s.radius() == 2, err);
+            check("Stadtgroesse: 5 x 5 Chunks", de.niklasmetzger.crownscore.handel.StadtService.chunks(s).size() == 25, "");
+            int cx = s.pos.getX() >> 4, cz = s.pos.getZ() >> 4;
+            check("Stadtgroesse: 3 Chunks neben der Mitte gehoert nicht mehr dazu", !de.niklasmetzger.crownscore.handel.StadtService.imGebiet(s, s.dim, cx + 3, cz), "");
+            check("Stadtgroesse: 2 Chunks neben der Mitte gehoert dazu", de.niklasmetzger.crownscore.handel.StadtService.imGebiet(s, s.dim, cx + 2, cz), "");
+            var neu = de.niklasmetzger.crownscore.data.Stadt.fromNbt(s.toNbt());
+            check("Stadtgroesse: wird gespeichert", neu.gebiet == 2, String.valueOf(neu.gebiet));
+            err = de.niklasmetzger.crownscore.handel.StadtService.groesse(server, "Testamman", -1);
+            check("Stadtgroesse: standard setzt zurueck", err == null && s.gebiet == -1 && s.radius() == standard, err);
+            check("Stadtgroesse: unbekannte Stadt abgelehnt", de.niklasmetzger.crownscore.handel.StadtService.groesse(server, "Gibtsnicht", 3) != null, "");
+        });
         step("Ausserhalb der Stadt besetzen geht nicht", () -> {
             int x = (int) Math.floor(37.5 * bpg), z = (int) Math.floor(-30.5 * bpg);
             lvl.getChunk(x >> 4, z >> 4);

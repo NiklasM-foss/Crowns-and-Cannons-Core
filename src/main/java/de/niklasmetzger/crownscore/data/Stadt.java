@@ -25,6 +25,13 @@ public class Stadt {
     public final java.util.Set<UUID> entdeckt = new java.util.LinkedHashSet<>();
     /** Hauptbanner im Hauptgebaeude (/stadt banner), dort wird bei einer Besetzung gekaempft; null = Stadtmitte. */
     public BlockPos banner;
+    /** Eigenes Stadtgebiet in Chunks um die Mitte (/cccore staedte groesse), -1 = stadt.gebietChunks aus der Config. */
+    public int gebiet = -1;
+
+    /** Stadtgebiet in Chunks um die Mitte: eigener Wert oder Config. */
+    public int radius() {
+        return gebiet >= 0 ? gebiet : de.niklasmetzger.crownscore.config.CrownsConfig.STADT_GEBIET.get();
+    }
 
     /** Ort, um den bei einer Besetzung gekaempft wird. */
     public BlockPos bannerPos() {
@@ -46,6 +53,7 @@ public class Stadt {
         t.putString("antragId", antragId);
         t.put("entdeckt", NbtUtil.uuids(entdeckt));
         if (banner != null) t.putLong("banner", banner.asLong());
+        if (gebiet >= 0) t.putInt("gebiet", gebiet);
         return t;
     }
 
@@ -64,6 +72,7 @@ public class Stadt {
         s.antragId = t.getString("antragId");
         s.entdeckt.addAll(NbtUtil.uuidSet(t, "entdeckt"));
         s.banner = t.contains("banner") ? BlockPos.of(t.getLong("banner")) : null;
+        s.gebiet = t.contains("gebiet") ? t.getInt("gebiet") : -1;
         return s;
     }
 }

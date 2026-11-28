@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0
+
+- **Stadtgröße je Stadt:** `/cccore staedte groesse <Stadt> <Chunks>` setzt das Stadtgebiet einer einzelnen Stadt (0 bis 32 Chunks um die Mitte), `standard` nimmt wieder `stadt.gebietChunks` aus der Config, ohne Zahl zeigt der Befehl die Größe. Überschneidungen mit anderen Städten sind nicht erlaubt. Bei einer eroberten Stadt gehen die neuen Chunks an die Nation, der sie gehört.
+- **Wichtig für das Update:** Das Kartenprotokoll hat sich geändert. Clients mit Crowns Core 1.8.0 oder älter können sich nicht mehr mit einem 1.9.0-Server verbinden, das Modpack muss mit aktualisiert werden.
+
 ## 1.8.0
 
 - **Discord-Bot** (Wunschliste von Ghast0607, Config `[discordbot]`, standardmäßig aus): ein eigener Bot mit Token statt Webhooks.

@@ -106,7 +106,7 @@ public final class StadtService {
 
     /** Liegt der Chunk im Gebiet der Stadt? */
     public static boolean imGebiet(Stadt s, String dim, int cx, int cz) {
-        int r = CrownsConfig.STADT_GEBIET.get();
+        int r = s.radius();
         return s.dim.equals(dim) && Math.abs((s.pos.getX() >> 4) - cx) <= r && Math.abs((s.pos.getZ() >> 4) - cz) <= r;
     }
 
@@ -118,7 +118,7 @@ public final class StadtService {
 
     /** Alle Chunks des Stadtgebiets. */
     public static List<net.minecraft.world.level.ChunkPos> chunks(Stadt s) {
-        int r = CrownsConfig.STADT_GEBIET.get();
+        int r = s.radius();
         List<net.minecraft.world.level.ChunkPos> out = new java.util.ArrayList<>();
         for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) out.add(new net.minecraft.world.level.ChunkPos((s.pos.getX() >> 4) + dx, (s.pos.getZ() >> 4) + dz));
         return out;
@@ -292,6 +292,47 @@ public final class StadtService {
         if (t == null) return "";
         t = t.replace("\u00a7", "").replaceAll("[\\r\\n\\t]+", " ").replace("@", "@\u200b").trim();
         return t.length() > max ? t.substring(0, max) : t;
+    }
+
+    /**
+     * Admin: Stadtgebiet einer Stadt setzen (Chunks um die Mitte, -1 = wieder die Config). Ueberschneidungen mit anderen
+     * Staedten sind nicht erlaubt. Gehoert die Stadt nicht der Nation des Landes (erobert), bekommt sie die neuen Chunks dazu.
+     * null = ok, sonst der Fehler.
+     */
+    public static String groesse(net.minecraft.server.MinecraftServer server, String name, int chunks) {
+        CrownsData d = CrownsData.get(server);
+        Stadt s = byName(d, name);
+        if (s == null) return "Keine Stadt namens " + name + ".";
+        int neu = chunks < 0 ? CrownsConfig.STADT_GEBIET.get() : chunks;
+        int sx = s.pos.getX() >> 4, sz = s.pos.getZ() >> 4;
+        for (Stadt o : d.staedte) {
+            if (o == s || !o.dim.equals(s.dim)) continue;
+            int r = o.radius();
+            if (Math.abs((o.pos.getX() >> 4) - sx) <= r + neu && Math.abs((o.pos.getZ() >> 4) - sz) <= r + neu) {
+                int max = Math.max(Math.abs((o.pos.getX() >> 4) - sx), Math.abs((o.pos.getZ() >> 4) - sz)) - r - 1;
+                return "Mit " + neu + " Chunks wuerde " + s.name + " in das Gebiet von " + o.name + " reichen"
+                        + (max >= 0 ? ", hoechstens " + max + " Chunks gehen." : ".");
+            }
+        }
+        s.gebiet = chunks < 0 ? -1 : chunks;
+        d.setDirty();
+        // Erobert (Stadt gehoert nicht dem Besitzer des Landes): die Stadtchunks stehen einzeln in den Claims, neue dazunehmen
+        var land = de.niklasmetzger.crownscore.world.WorldMap.atChunk(sx, sz);
+        String landNation = land == null ? null : de.niklasmetzger.crownscore.world.WorldMap.nationFor(d, land);
+        if (s.bestaetigt && !s.nation.equals(landNation)) {
+            java.util.Map<Long, String> map = d.claims.computeIfAbsent(s.dim, k -> new java.util.HashMap<>());
+            List<net.minecraft.world.level.ChunkPos> geaendert = new java.util.ArrayList<>();
+            for (net.minecraft.world.level.ChunkPos cp : chunks(s)) {
+                if (!s.nation.equals(map.put(cp.toLong(), s.nation))) geaendert.add(cp);
+            }
+            if (!geaendert.isEmpty() && net.minecraftforge.fml.ModList.get().isLoaded("openpartiesandclaims")
+                    && s.dim.equals(net.minecraft.world.level.Level.OVERWORLD.location().toString())) {
+                Nation n = d.nations.get(s.nation);
+                if (n != null) de.niklasmetzger.crownscore.claims.OpacTerritory.syncNation(server, n);
+                de.niklasmetzger.crownscore.claims.OpacTerritory.syncChunks(server, geaendert);
+            }
+        }
+        return null;
     }
 
     /** Admin lehnt einen Antrag ab oder loest eine Stadt auf. null = ok. */

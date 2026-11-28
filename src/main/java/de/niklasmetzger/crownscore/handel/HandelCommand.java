@@ -61,6 +61,11 @@ public final class HandelCommand {
                         .then(Commands.literal("uebertragen").then(Commands.argument("stadt", StringArgumentType.string()).suggests(HandelCommand::staedte)
                                 .then(Commands.argument("nation", StringArgumentType.greedyString()).suggests(CommandUtil.NATIONS)
                                         .executes(HandelCommand::uebertragen))))
+                        .then(Commands.literal("groesse").then(Commands.argument("stadt", StringArgumentType.string()).suggests(HandelCommand::staedte)
+                                .executes(HandelCommand::groesseZeigen)
+                                .then(Commands.literal("standard").executes(ctx -> groesse(ctx, -1)))
+                                .then(Commands.argument("chunks", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 32))
+                                        .executes(ctx -> groesse(ctx, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "chunks"))))))
                         .then(Commands.literal("ablehnen").then(Commands.argument("stadt", StringArgumentType.string()).suggests(HandelCommand::staedte)
                                 .executes(ctx -> ablehnen(ctx, ""))
                                 .then(Commands.argument("grund", StringArgumentType.greedyString())
@@ -110,6 +115,36 @@ public final class HandelCommand {
         }
         Msg.ok(src, "Der Hauptbanner von " + s.name + " steht bei " + s.banner.getX() + " " + s.banner.getY() + " " + s.banner.getZ()
                 + ". Bei einer Besetzung wird hier gekaempft.");
+        return 1;
+    }
+
+    private static int groesseZeigen(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack src = ctx.getSource();
+        if (!CommandUtil.admin(src)) return 0;
+        Stadt s = StadtService.byName(CommandUtil.data(ctx), StringArgumentType.getString(ctx, "stadt"));
+        if (s == null) {
+            Msg.err(src, "Keine Stadt namens " + StringArgumentType.getString(ctx, "stadt") + ".");
+            return 0;
+        }
+        int r = s.radius();
+        Msg.info(src, s.name + ": " + r + " Chunks um die Mitte (" + (2 * r + 1) + " x " + (2 * r + 1) + ")"
+                + (s.gebiet < 0 ? ", Standard aus der Config." : ", eigener Wert."));
+        return 1;
+    }
+
+    private static int groesse(CommandContext<CommandSourceStack> ctx, int chunks) {
+        CommandSourceStack src = ctx.getSource();
+        if (!CommandUtil.admin(src)) return 0;
+        String name = StringArgumentType.getString(ctx, "stadt");
+        String err = StadtService.groesse(src.getServer(), name, chunks);
+        if (err != null) {
+            Msg.err(src, err);
+            return 0;
+        }
+        Stadt s = StadtService.byName(CommandUtil.data(ctx), name);
+        int r = s.radius();
+        Msg.ok(src, s.name + " hat jetzt " + r + " Chunks um die Mitte (" + (2 * r + 1) + " x " + (2 * r + 1) + ")"
+                + (chunks < 0 ? ", wieder der Standard aus der Config." : ".") + " Auf der Karte in ein paar Sekunden sichtbar.");
         return 1;
     }
 

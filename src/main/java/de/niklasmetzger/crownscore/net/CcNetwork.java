@@ -20,7 +20,7 @@ import java.util.UUID;
  * Spieler ohne Crowns Core koennen sich verbinden, sie sehen dann nur keine Umhaenge und keine Flaggen auf der Karte.
  */
 public final class CcNetwork {
-    private static final String VERSION = "3"; // 2 = Flaggen auf der Karte (1.4.0), 3 = Staedte (1.5.0); alte Clients muessen updaten
+    private static final String VERSION = "4"; // 2 = Flaggen auf der Karte (1.4.0), 3 = Staedte (1.5.0), 4 = Stadtgebiet je Stadt (1.9.0); alte Clients muessen updaten
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(CrownsCore.MODID, "main"), () -> VERSION,
             NetworkRegistry.acceptMissingOr(VERSION), NetworkRegistry.acceptMissingOr(VERSION));
@@ -125,6 +125,7 @@ public final class CcNetwork {
                 b.writeInt(e.z());
                 b.writeBoolean(e.anerkannt());
                 b.writeUtf(e.bild(), 64);
+                b.writeVarInt(e.gebiet());
             }
         }
 
@@ -135,13 +136,15 @@ public final class CcNetwork {
             int g = b.readVarInt();
             int n = Math.min(b.readVarInt(), 10000);
             java.util.List<StadtEintrag> l = new java.util.ArrayList<>();
-            for (int i = 0; i < n; i++) l.add(new StadtEintrag(b.readUtf(64), b.readUtf(100), b.readInt(), b.readInt(), b.readBoolean(), b.readUtf(64)));
+            for (int i = 0; i < n; i++) {
+                l.add(new StadtEintrag(b.readUtf(64), b.readUtf(100), b.readInt(), b.readInt(), b.readBoolean(), b.readUtf(64), Math.min(b.readVarInt(), 64)));
+            }
             return new StadtKarte(g, l, bl);
         }
     }
 
-    /** bild = Hash des Kartenbilds (Wappen, sonst Flagge der Nation), leer = keins. */
-    public record StadtEintrag(String name, String nation, int x, int z, boolean anerkannt, String bild) {}
+    /** bild = Hash des Kartenbilds (Wappen, sonst Flagge der Nation), leer = keins. gebiet = Stadtgebiet in Chunks um die Mitte. */
+    public record StadtEintrag(String name, String nation, int x, int z, boolean anerkannt, String bild, int gebiet) {}
 
     /** Laufende Belagerung: Linie von (vonX, vonZ) zum Ziel. stadt leer = ganzes Land. */
     public record Belagerung(String stadt, int vonX, int vonZ, int zielX, int zielZ) {}
