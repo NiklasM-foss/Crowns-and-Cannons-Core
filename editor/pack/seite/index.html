@@ -125,7 +125,7 @@
 
   // Lesbarer Name aus dem Dateinamen: Endung, Versionen und Loader weg
   function anzeigeName(d) {
-    var n = (d.name || d.pfad.split("/").pop()).replace(/\.(jar|zip|js|json|txt)$/i, "");
+    var n = (d.name || d.pfad.split("/").pop()).replace(/\.[A-Za-z0-9]{1,10}$/, "");
     var ohne = n.replace(/\[[^\]]*\]|\([^)]*\)/g, " ");
     var teile = ohne.split(/[-_+ ]+/).filter(Boolean), raus = [];
     var stopp = /^(v?\d|mc\d|forge|neoforge|fabric|quilt|universal|all|common|release|beta|alpha|build)/i;
