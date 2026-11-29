@@ -1288,7 +1288,10 @@ public class SelfTest {
         var bd = de.niklasmetzger.crownscore.boerse.BoerseData.get(server);
         bd.auftraege.clear();
         String[][] nat = {{"Hanse", "HAN"}, {"Venedig", "VEN"}};
-        FakePlayer[] chefs = {a, b};
+        // eigene Demo-Spieler, damit TestAlpha/TestBeta fuer die anderen Suiten ohne Nation bleiben
+        FakePlayer[] chefs = {FakePlayerFactory.get(lvl, new GameProfile(UUID.nameUUIDFromBytes("demo-hanse".getBytes()), "Hansekaufmann")),
+                FakePlayerFactory.get(lvl, new GameProfile(UUID.nameUUIDFromBytes("demo-venedig".getBytes()), "Dogenhaendler"))};
+        FakePlayer da = chefs[0], db = chefs[1];
         for (int i = 0; i < 2; i++) {
             Nation n = new Nation(nat[i][0], nat[i][1]);
             n.chef = chefs[i].getUUID();
@@ -1311,19 +1314,19 @@ public class SelfTest {
         cd.setDirty();
         java.util.function.BiFunction<FakePlayer, de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion, String> mach = de.niklasmetzger.crownscore.boerse.BoerseService::ausfuehren;
         var E = net.minecraft.world.item.ItemStack.EMPTY;
-        LOG.info("[CCTEST] Demo: {}", mach.apply(a, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 3, 0, false,
+        LOG.info("[CCTEST] Demo: {}", mach.apply(da, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 3, 0, false,
                 I.s(net.minecraft.world.item.Items.OAK_LOG, 1), 64, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(0, I.s(net.minecraft.world.item.Items.DIAMOND, 1), 10),
                 new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(200, E, 0)))));
-        LOG.info("[CCTEST] Demo: {}", mach.apply(a, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 2, 0, false,
+        LOG.info("[CCTEST] Demo: {}", mach.apply(da, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 2, 0, false,
                 I.s(net.minecraft.world.item.Items.IRON_INGOT, 1), 32, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(150, E, 0)))));
-        LOG.info("[CCTEST] Demo: {}", mach.apply(b, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 4, 0, false,
+        LOG.info("[CCTEST] Demo: {}", mach.apply(db, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 4, 0, false,
                 I.s(net.minecraft.world.item.Items.EMERALD, 1), 16, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(0, I.s(net.minecraft.world.item.Items.GOLD_INGOT, 1), 12)))));
-        LOG.info("[CCTEST] Demo: {}", mach.apply(b, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 1, 0, false,
+        LOG.info("[CCTEST] Demo: {}", mach.apply(db, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 1, 0, false,
                 I.s(net.minecraft.world.item.Items.GLASS, 1), 64, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(45.5, E, 0),
                 new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(0, I.s(net.minecraft.world.item.Items.COAL, 1), 32)))));
-        LOG.info("[CCTEST] Demo: {}", mach.apply(b, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 5, 0, true,
+        LOG.info("[CCTEST] Demo: {}", mach.apply(db, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 5, 0, true,
                 I.s(net.minecraft.world.item.Items.WHEAT, 1), 64, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(80, E, 0)))));
-        LOG.info("[CCTEST] Demo: {}", mach.apply(a, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 1, 0, true,
+        LOG.info("[CCTEST] Demo: {}", mach.apply(da, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 1, 0, true,
                 I.s(net.minecraft.world.item.Items.GOLD_INGOT, 1), 8, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(0, I.s(net.minecraft.world.item.Items.DIAMOND, 1), 2)))));
         // Spieler vor die Ausstellung stellen, Blick auf die Anschluesse
         admin.teleportTo(lvl, d.getX() + 5.5, d.getY() + 1.2, d.getZ() - 6.5, 0f, 22f);
@@ -1847,6 +1850,14 @@ public class SelfTest {
             }
             d.nations.remove(Nation.key("Testland Alpha"));
             d.nations.remove(Nation.key("Testland Beta"));
+            // Reste anderer Suiten (z.B. Demo-Nationen): Testspieler aus allen Nationen nehmen
+            for (Nation x : d.nations.values()) {
+                x.mitglieder.remove(A_ID);
+                x.mitglieder.remove(B_ID);
+                x.beamte.remove(A_ID);
+                x.beamte.remove(B_ID);
+                if (A_ID.equals(x.chef) || B_ID.equals(x.chef)) x.chef = null;
+            }
             na = new Nation("Testland Alpha", "TSA");
             na.chef = a.getUUID();
             na.mitglieder.put(a.getUUID(), "TestAlpha");
