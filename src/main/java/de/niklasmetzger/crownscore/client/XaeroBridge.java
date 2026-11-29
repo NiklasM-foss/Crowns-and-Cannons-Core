@@ -45,6 +45,7 @@ public final class XaeroBridge {
         if (mm()) {
             try {
                 de.niklasmetzger.crownscore.client.xaero.MinimapHook.wegpunkte(ClientMapFlags.staedteListe(), ClientMapFlags.staedteStand());
+                de.niklasmetzger.crownscore.client.xaero.MinimapHook.naviZiel(ClientNavi.ziel(), ClientNavi.zielPunkt(), ClientNavi.hash());
             } catch (Throwable t) {
                 CrownsCore.LOGGER.debug("Wegpunkte der Staedte nicht gesetzt: {}", t.toString());
             }

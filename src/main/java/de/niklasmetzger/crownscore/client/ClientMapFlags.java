@@ -72,6 +72,11 @@ public final class ClientMapFlags {
         XaeroBridge.refresh();
     }
 
+    /** Karten neu zeichnen lassen (z.B. neue Navi-Route). */
+    public static void neuZeichnen() {
+        changed();
+    }
+
     public static int version() {
         return version;
     }
@@ -102,7 +107,7 @@ public final class ClientMapFlags {
 
     /** Aendert sich, wenn Deckkraft, Kalibrierung, An/Aus oder die Staedte wechseln. */
     public static int settingsHash() {
-        return java.util.Objects.hash(aktiv, mitteX, mitteZ, bpg, alpha, staedteHash);
+        return java.util.Objects.hash(aktiv, mitteX, mitteZ, bpg, alpha, staedteHash, ClientNavi.hash());
     }
 
     // ---- Staedte --------------------------------------------------------
@@ -123,7 +128,7 @@ public final class ClientMapFlags {
 
     /** Gibt es ueberhaupt etwas zu malen (Flaggen oder Staedte)? */
     public static boolean etwasZuMalen() {
-        return aktiv() || !staedte.isEmpty();
+        return aktiv() || !staedte.isEmpty() || ClientNavi.aktiv();
     }
 
     /** Hat der Server Crowns Core 1.5.0 (dann gibt es den Stadtantrag auf der Karte)? */

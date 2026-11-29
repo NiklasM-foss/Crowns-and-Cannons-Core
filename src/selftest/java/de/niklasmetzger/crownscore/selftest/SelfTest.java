@@ -113,6 +113,9 @@ public class SelfTest {
         })).then(Commands.literal("discord").executes(ctx -> {
             discord(ctx.getSource().getServer());
             return 1;
+        })).then(Commands.literal("navi").executes(ctx -> {
+            navi(ctx.getSource().getServer());
+            return 1;
         })));
     }
 
@@ -594,6 +597,86 @@ public class SelfTest {
 
     /** Staedte: Antrag, Bestaetigung, Villager-Haendler mit Grenze und Preis, Eroberung einer Stadt und damit des Landes. */
     /** Discord-Bot ohne Verbindung: Befehlsliste, Verknuepfen, Speichern, Kartenbild. */
+    private void navi(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Navi");
+        double bpg = de.niklasmetzger.crownscore.world.WorldMap.blocksPerDegree();
+        java.util.function.BiFunction<Double, Double, double[]> ort = (lon, lat) -> new double[]{lon * bpg, -lat * bpg};
+        // Strecke zwischen zwei Punkten nur ueber Meer?
+        java.util.function.BiPredicate<int[], int[]> nass = (p, q) -> {
+            double len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            int n = Math.max(1, (int) (len / 4));
+            for (int i = 0; i <= n; i++) {
+                double x = p[0] + (q[0] - p[0]) * (double) i / n, z = p[1] + (q[1] - p[1]) * (double) i / n;
+                if (!de.niklasmetzger.crownscore.world.SeeRoute.meer(de.niklasmetzger.crownscore.world.WorldMap.feldI(x),
+                        de.niklasmetzger.crownscore.world.WorldMap.feldJ(z))) return false;
+            }
+            return true;
+        };
+        java.util.function.Function<de.niklasmetzger.crownscore.world.SeeRoute.Ergebnis, String> nurMeer = r -> {
+            var pts = r.punkte();
+            for (int i = 1; i + 2 < pts.size(); i++) if (!nass.test(pts.get(i), pts.get(i + 1))) return "Stueck " + i + " ueber Land";
+            return "";
+        };
+        step("Hamburg - New York", () -> {
+            double[] a1 = ort.apply(9.99, 53.55), b1 = ort.apply(-74.0, 40.7);
+            long t0 = System.currentTimeMillis();
+            var r = de.niklasmetzger.crownscore.world.SeeRoute.suchen(a1[0], a1[1], b1[0], b1[1]);
+            long ms = System.currentTimeMillis() - t0;
+            check("Navi: Route Hamburg - New York gefunden", r.fehler() == null, r.fehler());
+            if (r.fehler() != null) return;
+            check("Navi: Laenge plausibel (11500-14500, Luftlinie auf der Karte 11600)", r.laenge() > 11500 && r.laenge() < 14500, String.format("%.0f Bloecke, %d Punkte, %d ms", r.laenge(), r.punkte().size(), ms));
+            check("Navi: Strecken nur ueber Meer", nurMeer.apply(r).isEmpty(), nurMeer.apply(r));
+            check("Navi: unter 15 s", ms < 15000, ms + " ms");
+            check("Navi: geglaettet (unter 80 Punkte)", r.punkte().size() < 80, String.valueOf(r.punkte().size()));
+            StringBuilder sb = new StringBuilder();
+            for (int[] p : r.punkte()) sb.append(String.format(java.util.Locale.ROOT, " (%.1f %.1f)", de.niklasmetzger.crownscore.world.WorldMap.lon(p[0]), de.niklasmetzger.crownscore.world.WorldMap.lat(p[1])));
+            LOG.info("[CCTEST] Route HH-NY:{}", sb);
+        });
+        step("Hamburg - Piraeus (Gibraltar)", () -> {
+            double[] a1 = ort.apply(9.99, 53.55), b1 = ort.apply(23.62, 37.94);
+            long t0 = System.currentTimeMillis();
+            var r = de.niklasmetzger.crownscore.world.SeeRoute.suchen(a1[0], a1[1], b1[0], b1[1]);
+            long ms = System.currentTimeMillis() - t0;
+            check("Navi: Route Hamburg - Piraeus gefunden", r.fehler() == null, r.fehler());
+            if (r.fehler() != null) return;
+            boolean gib = false;
+            for (int[] p : r.punkte()) {
+                double lon = de.niklasmetzger.crownscore.world.WorldMap.lon(p[0]), lat = de.niklasmetzger.crownscore.world.WorldMap.lat(p[1]);
+                if (lon > -8 && lon < -3 && lat > 34.5 && lat < 37.5) gib = true;
+            }
+            check("Navi: durch die Strasse von Gibraltar", gib, String.format("%.0f Bloecke, %d Punkte, %d ms", r.laenge(), r.punkte().size(), ms));
+            check("Navi: Strecken nur ueber Meer (Mittelmeer)", nurMeer.apply(r).isEmpty(), nurMeer.apply(r));
+        });
+        step("Kurz an der Kueste", () -> {
+            double[] a1 = ort.apply(-1.6, 49.65), b1 = ort.apply(-1.1, 50.75); // Cherbourg - Portsmouth
+            var r = de.niklasmetzger.crownscore.world.SeeRoute.suchen(a1[0], a1[1], b1[0], b1[1]);
+            check("Navi: Aermelkanal", r.fehler() == null && r.laenge() < 400, r.fehler() == null ? String.format("%.0f Bloecke", r.laenge()) : r.fehler());
+        });
+        step("Ohne Meer", () -> {
+            double[] a1 = ort.apply(37.6, 55.75), b1 = ort.apply(-74.0, 40.7);
+            var r = de.niklasmetzger.crownscore.world.SeeRoute.suchen(a1[0], a1[1], b1[0], b1[1]);
+            check("Navi: Moskau hat kein Meer", r.fehler() != null && r.fehler().contains("kein Meer"), r.fehler());
+            var r2 = de.niklasmetzger.crownscore.world.SeeRoute.suchen(b1[0], b1[1], b1[0] + 3, b1[1]);
+            check("Navi: schon am Ziel", r2.fehler() != null && r2.fehler().contains("am Ziel"), r2.fehler());
+        });
+        step("Ostsee und Schwarzes Meer", () -> {
+            double[] a1 = ort.apply(10.13, 54.33), b1 = ort.apply(24.75, 59.45), c1 = ort.apply(30.73, 46.48); // Kiel, Tallinn, Odessa
+            var r = de.niklasmetzger.crownscore.world.SeeRoute.suchen(a1[0], a1[1], b1[0], b1[1]);
+            check("Navi: Kiel - Tallinn", r.fehler() == null, r.fehler() == null ? String.format("%.0f Bloecke", r.laenge()) : r.fehler());
+            var r2 = de.niklasmetzger.crownscore.world.SeeRoute.suchen(a1[0], a1[1], c1[0], c1[1]);
+            check("Navi: Kiel - Odessa (Oeresund, Gibraltar, Bosporus)", r2.fehler() == null,
+                    r2.fehler() == null ? String.format("%.0f Bloecke, %d Punkte", r2.laenge(), r2.punkte().size()) : r2.fehler());
+            if (r2.fehler() == null) check("Navi: Kiel - Odessa nur ueber Meer", nurMeer.apply(r2).isEmpty(), nurMeer.apply(r2));
+            var r3 = de.niklasmetzger.crownscore.world.SeeRoute.suchen(a1[0], a1[1], ort.apply(51.0, 41.0)[0], ort.apply(51.0, 41.0)[1]);
+            check("Navi: Kaspisches Meer nicht erreichbar", r3.fehler() != null, r3.fehler());
+        });
+        step("Ende", () -> LOG.info("[CCTEST] Navi fertig"));
+    }
+
     private void discord(MinecraftServer srv) {
         server = srv;
         lvl = srv.overworld();

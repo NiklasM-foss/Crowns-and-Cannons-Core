@@ -95,6 +95,30 @@ public final class MinimapHook {
         stand = version;
     }
 
+    private static xaero.common.minimap.waypoints.Waypoint naviWp;
+    private static Object naviSet;
+    private static int naviStand;
+
+    /** Voruebergehender Wegpunkt am Navi-Ziel (zeigt die Richtung auch ausserhalb der Minimap). punkt null = keiner. */
+    public static void naviZiel(String name, int[] punkt, int stand) {
+        MinimapSession s = BuiltInHudModules.MINIMAP.getCurrentSession();
+        if (s == null || s.getWorldManager() == null) return;
+        var welt = s.getWorldManager().getCurrentWorld();
+        if (welt == null) return;
+        xaero.hud.minimap.waypoint.set.WaypointSet set = welt.getCurrentWaypointSet();
+        if (set == null || (set == naviSet && stand == naviStand)) return;
+        if (naviWp != null && naviSet instanceof xaero.hud.minimap.waypoint.set.WaypointSet alt) alt.remove(naviWp);
+        naviWp = null;
+        if (punkt != null) {
+            naviWp = new xaero.common.minimap.waypoints.Waypoint(punkt[0], 64, punkt[1], "Navi: " + name, "N", 11);
+            naviWp.setTemporary(true);
+            naviWp.setYIncluded(false);
+            set.add(naviWp);
+        }
+        naviSet = set;
+        naviStand = stand;
+    }
+
     public static void refresh() {
         MinimapWriter w = writer();
         if (w != null && w.getDimensionHighlightHandler() != null) w.getDimensionHighlightHandler().requestRefresh();
@@ -144,7 +168,8 @@ public final class MinimapHook {
 
         @Override
         public boolean chunkIsHighlit(ResourceKey<Level> dim, int cx, int cz) {
-            return dim == Level.OVERWORLD && (ClientMapFlags.hat(Claims.owner(dim, cx, cz)) || ClientMapFlags.stadtImChunk(cx, cz));
+            return dim == Level.OVERWORLD && (ClientMapFlags.hat(Claims.owner(dim, cx, cz)) || ClientMapFlags.stadtImChunk(cx, cz)
+                    || de.niklasmetzger.crownscore.client.ClientNavi.imChunk(cx, cz));
         }
 
         @Override
@@ -161,7 +186,8 @@ public final class MinimapHook {
             }
             if (!flagge) java.util.Arrays.fill(resultStore, 0);
             boolean stadt = ClientMapFlags.staedteMalen(cx, cz, resultStore);
-            return flagge || stadt ? resultStore : null;
+            boolean navi = de.niklasmetzger.crownscore.client.ClientNavi.malen(cx, cz, resultStore);
+            return flagge || stadt || navi ? resultStore : null;
         }
 
         @Override

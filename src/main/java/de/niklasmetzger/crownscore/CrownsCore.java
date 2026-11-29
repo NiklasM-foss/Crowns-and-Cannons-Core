@@ -61,6 +61,12 @@ public class CrownsCore {
 
     public CrownsCore() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, CrownsConfig.SPEC);
+        // Zugangsdaten getrennt: COMMON-Configs schickt Forge nicht an die Spieler (die Server-Config schon)
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, de.niklasmetzger.crownscore.config.CrownsGeheim.SPEC, "crownscore-geheim.toml");
+        net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus().addListener(
+                (net.minecraftforge.fml.event.config.ModConfigEvent.Reloading e) -> {
+                    if (e.getConfig().getSpec() == CrownsConfig.SPEC) de.niklasmetzger.crownscore.config.CrownsGeheim.uebernehmen();
+                });
         // Clients ohne diese Mod duerfen sich verbinden.
         ModLoadingContext.get().registerExtensionPoint(IExtensionPoint.DisplayTest.class,
                 () -> new IExtensionPoint.DisplayTest(() -> NetworkConstants.IGNORESERVERONLY, (remote, isServer) -> true));
@@ -79,6 +85,7 @@ public class CrownsCore {
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.handel.HandelCommand.HandelEvents());
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.handel.Postfach.PostfachEvents());
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.discord.DiscordBot.BotEvents());
+        MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.world.NaviService.NaviEvents());
         de.niklasmetzger.crownscore.net.CcNetwork.init();
     }
 
@@ -107,6 +114,7 @@ public class CrownsCore {
         de.niklasmetzger.crownscore.handel.HandelCommand.register(d);
         de.niklasmetzger.crownscore.handel.WappenCommand.register(d);
         de.niklasmetzger.crownscore.discord.DiscordCommand.register(d);
+        de.niklasmetzger.crownscore.world.NaviCommand.register(d);
     }
 
     /** Nach allen Mods: eigene Befehle nach Rolle ausblenden, alle Befehle ueber command.<name> steuerbar machen. */
@@ -124,6 +132,7 @@ public class CrownsCore {
 
     @SubscribeEvent
     public void onAboutToStart(ServerAboutToStartEvent event) {
+        de.niklasmetzger.crownscore.config.CrownsGeheim.uebernehmen();
         PermissionManager.load(event.getServer());
         if (CrownsConfig.RECHTE_FORGE_HANDLER.get() && "forge:default_handler".equals(ForgeConfig.SERVER.permissionHandler.get())) {
             ForgeConfig.SERVER.permissionHandler.set(ForgePermHandler.ID.toString());

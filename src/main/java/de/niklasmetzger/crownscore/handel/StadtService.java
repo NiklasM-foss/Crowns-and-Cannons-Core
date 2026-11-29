@@ -236,7 +236,7 @@ public final class StadtService {
                     List.of(s.betten + " Betten im Umkreis von " + CrownsConfig.STADT_RADIUS.get() + " Bloecken",
                             s.glocke ? "Glocke vorhanden" : "keine Glocke",
                             "Staedte der Nation bisher: " + anzahl(CrownsData.get(server), n.key())));
-            String adminKanal = de.niklasmetzger.crownscore.config.CrownsConfig.WEBHOOK_ANTRAEGE.get();
+            String adminKanal = de.niklasmetzger.crownscore.config.CrownsGeheim.WEBHOOK_ANTRAEGE.get();
             if (adminKanal != null && !adminKanal.isBlank()) {
                 link = AntragService.link(ids[0], ids[1]);
             } else {

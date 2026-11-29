@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.0
+
+- **Navi für Schiffe:** `/navi <Stadt>` oder `/navi <x> <z>` berechnet die Seeroute um Küsten und Inseln herum. Auf der World Map geht das Ziel per Rechtsklick: **Navi hierher**.
+  - Die Route liegt als blaue Linie auf Minimap und World Map, das Ziel als weißer Ring und als Wegpunkt.
+  - Die Actionbar zeigt, wohin es geht („in 200 Blöcken links halten“) und wie weit es noch ist.
+  - Wer vom Kurs abkommt, bekommt automatisch eine neue Route. Am Ziel endet das Navi von selbst, `/navi stopp` beendet es vorher.
+  - Gibraltar, Öresund, Großer Belt, Dardanellen, Bosporus und die Straße von Kertsch sind befahrbar, obwohl sie auf der Karte zu schmal sind.
+  - Config `[navi]`: `aktiv`, `bloeckeProSekunde` für die geschätzte Fahrzeit.
+- **Sicherheit: Zugangsdaten in eigener Datei.** Forge schickt die Server-Config (`serverconfig/crownscore-server.toml`) beim Einloggen an jeden Spieler. Damit gingen der Bot-Token, die Webhook-URLs und der Antragsschlüssel an alle Clients. Diese Werte stehen jetzt in `config/crownscore-geheim.toml`, die nicht verschickt wird. Der Server verschiebt sie beim ersten Start selbst und leert sie in der alten Datei. Wer den Bot oder Webhooks schon mit Spielern online genutzt hat, sollte Token und Webhooks im Discord neu erzeugen.
+- **Wichtig für das Update:** Das Kartenprotokoll hat sich wieder geändert. Clients mit Crowns Core 1.9.0 oder älter können sich nicht mit einem 1.10.0-Server verbinden.
+
 ## 1.9.0
 
 - **Stadtgröße je Stadt:** `/cccore staedte groesse <Stadt> <Chunks>` setzt das Stadtgebiet einer einzelnen Stadt (0 bis 32 Chunks um die Mitte), `standard` nimmt wieder `stadt.gebietChunks` aus der Config, ohne Zahl zeigt der Befehl die Größe. Überschneidungen mit anderen Städten sind nicht erlaubt. Bei einer eroberten Stadt gehen die neuen Chunks an die Nation, der sie gehört.

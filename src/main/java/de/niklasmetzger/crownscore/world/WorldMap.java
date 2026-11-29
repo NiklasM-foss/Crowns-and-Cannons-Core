@@ -264,6 +264,41 @@ public final class WorldMap {
         return 0x404040 | (n.key().hashCode() & 0xBFBFBF);
     }
 
+    // ---- Felder fuer das Navi (eine Zelle der Karte, bei der Standardkalibrierung genau ein Chunk) ----
+
+    public static int breite() {
+        return loaded() ? width : 0;
+    }
+
+    public static int hoehe() {
+        return loaded() ? height : 0;
+    }
+
+    /** Spalte der Karte unter einer Blockkoordinate x (kann ausserhalb liegen). */
+    public static int feldI(double blockX) {
+        return (int) Math.floor((lon(blockX) + 180.0) / 360.0 * width);
+    }
+
+    /** Zeile der Karte unter einer Blockkoordinate z (kann ausserhalb liegen). */
+    public static int feldJ(double blockZ) {
+        return (int) Math.floor((90.0 - lat(blockZ)) / 180.0 * height);
+    }
+
+    /** Blockkoordinate x zu einer (auch gebrochenen) Spalte, i + 0.5 = Mitte des Felds. */
+    public static double blockX(double i) {
+        return (i / width * 360.0 - 180.0) * blocksPerDegree() + CrownsConfig.KARTE_MITTE_X.get();
+    }
+
+    public static double blockZ(double j) {
+        return -(90.0 - j / height * 180.0) * blocksPerDegree() + CrownsConfig.KARTE_MITTE_Z.get();
+    }
+
+    /** Meer an Spalte/Zeile? Ausserhalb der Karte ist nichts befahrbar. */
+    public static boolean meer(int i, int j) {
+        if (!loaded() || i < 0 || j < 0 || i >= width || j >= height) return false;
+        return cells[j * width + i] == 0;
+    }
+
     /** Blockbereich der Karte, abhaengig von der Kalibrierung. */
     public static int minChunkX() {
         return (int) Math.floor((CrownsConfig.KARTE_MITTE_X.get() - 180 * blocksPerDegree()) / 16.0);

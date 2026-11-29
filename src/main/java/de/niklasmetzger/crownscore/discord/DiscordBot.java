@@ -77,7 +77,7 @@ public final class DiscordBot {
     public static synchronized void start(MinecraftServer server) {
         stop();
         if (!CrownsConfig.BOT_AKTIV.get()) return;
-        String token = CrownsConfig.BOT_TOKEN.get().trim(), guild = CrownsConfig.BOT_GUILD.get().trim();
+        String token = de.niklasmetzger.crownscore.config.CrownsGeheim.BOT_TOKEN.get().trim(), guild = CrownsConfig.BOT_GUILD.get().trim();
         if (token.isEmpty() || guild.isEmpty()) {
             CrownsCore.LOGGER.warn("Discord-Bot ist eingeschaltet, aber discordbot.token oder discordbot.server fehlt. Bot bleibt aus.");
             return;

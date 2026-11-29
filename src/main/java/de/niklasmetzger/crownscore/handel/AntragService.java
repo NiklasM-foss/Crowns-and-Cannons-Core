@@ -60,7 +60,7 @@ public final class AntragService {
     }
 
     public static boolean aktiv() {
-        return !webUrl().isEmpty() && !CrownsConfig.ANTRAG_SCHLUESSEL.get().isBlank();
+        return !webUrl().isEmpty() && !de.niklasmetzger.crownscore.config.CrownsGeheim.ANTRAG_SCHLUESSEL.get().isBlank();
     }
 
     private static String zufall(int bytes) {
@@ -107,7 +107,7 @@ public final class AntragService {
 
     private static HttpRequest.Builder req(String pfad) {
         return HttpRequest.newBuilder(URI.create(webUrl() + pfad)).timeout(Duration.ofSeconds(15))
-                .header("X-Crowns-Schluessel", CrownsConfig.ANTRAG_SCHLUESSEL.get().trim())
+                .header("X-Crowns-Schluessel", de.niklasmetzger.crownscore.config.CrownsGeheim.ANTRAG_SCHLUESSEL.get().trim())
                 .header("User-Agent", de.niklasmetzger.crownscore.perms.WebEditor.userAgent());
     }
 

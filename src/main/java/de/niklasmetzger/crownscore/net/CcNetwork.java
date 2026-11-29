@@ -20,7 +20,7 @@ import java.util.UUID;
  * Spieler ohne Crowns Core koennen sich verbinden, sie sehen dann nur keine Umhaenge und keine Flaggen auf der Karte.
  */
 public final class CcNetwork {
-    private static final String VERSION = "4"; // 2 = Flaggen auf der Karte (1.4.0), 3 = Staedte (1.5.0), 4 = Stadtgebiet je Stadt (1.9.0); alte Clients muessen updaten
+    private static final String VERSION = "5"; // 2 = Flaggen auf der Karte (1.4.0), 3 = Staedte (1.5.0), 4 = Stadtgebiet je Stadt (1.9.0), 5 = Navi (1.10.0); alte Clients muessen updaten
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(CrownsCore.MODID, "main"), () -> VERSION,
             NetworkRegistry.acceptMissingOr(VERSION), NetworkRegistry.acceptMissingOr(VERSION));
@@ -162,6 +162,41 @@ public final class CcNetwork {
         }
     }
 
+    /** Server -> Client: Seeroute als Punktkette in Blockkoordinaten. Leere Liste = Navi aus. */
+    public record NaviRoute(String ziel, java.util.List<int[]> punkte) {
+        void write(FriendlyByteBuf b) {
+            b.writeUtf(ziel, 64);
+            b.writeVarInt(punkte.size());
+            for (int[] p : punkte) {
+                b.writeInt(p[0]);
+                b.writeInt(p[1]);
+            }
+        }
+
+        static NaviRoute read(FriendlyByteBuf b) {
+            String z = b.readUtf(64);
+            int n = Math.min(b.readVarInt(), 8192);
+            java.util.List<int[]> l = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) l.add(new int[]{b.readInt(), b.readInt()});
+            return new NaviRoute(z, l);
+        }
+    }
+
+    /** Client -> Server: Ziel von der World Map, Neuberechnung nach Kursabweichung, angekommen oder Stopp. */
+    public record NaviAktion(int art, int x, int z) {
+        public static final int ZIEL = 0, NEU = 1, ANGEKOMMEN = 2, STOPP = 3;
+
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(art);
+            b.writeInt(x);
+            b.writeInt(z);
+        }
+
+        static NaviAktion read(FriendlyByteBuf b) {
+            return new NaviAktion(b.readVarInt(), b.readInt(), b.readInt());
+        }
+    }
+
     public static void init() {
         CHANNEL.messageBuilder(CapeTexture.class, 0, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(CapeTexture::write).decoder(CapeTexture::read)
@@ -194,6 +229,18 @@ public final class CcNetwork {
                 .encoder(StadtKarte::write).decoder(StadtKarte::read)
                 .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> de.niklasmetzger.crownscore.client.ClientMapFlags.staedte(msg)))
+                .add();
+        CHANNEL.messageBuilder(NaviRoute.class, 6, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(NaviRoute::write).decoder(NaviRoute::read)
+                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> de.niklasmetzger.crownscore.client.ClientNavi.route(msg)))
+                .add();
+        CHANNEL.messageBuilder(NaviAktion.class, 7, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(NaviAktion::write).decoder(NaviAktion::read)
+                .consumerMainThread((msg, ctx) -> {
+                    ServerPlayer p = ctx.get().getSender();
+                    if (p != null) de.niklasmetzger.crownscore.world.NaviService.aktion(p, msg.art(), msg.x(), msg.z());
+                })
                 .add();
     }
 

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.ArrayList;
 
 /**
- * Haengt "Stadt hier beantragen" in das Rechtsklick-Menue von Xaero's World Map. Xaero selbst wird nicht
+ * Haengt "Stadt hier beantragen" und "Navi hierher" in das Rechtsklick-Menue von Xaero's World Map. Xaero selbst wird nicht
  * veraendert oder mitgeliefert; fehlt die World Map, wird dieser Mixin uebersprungen (Pseudo, nicht Pflicht).
  */
 @Pseudo
@@ -31,6 +31,11 @@ public abstract class GuiMapMixin {
             de.niklasmetzger.crownscore.client.xaero.StadtOption.anhaengen(cir.getReturnValue(), this, rightClickX, rightClickZ, rightClickDim);
         } catch (Throwable t) {
             de.niklasmetzger.crownscore.CrownsCore.LOGGER.debug("Stadt-Eintrag im Kartenmenue fehlgeschlagen: {}", t.toString());
+        }
+        try {
+            de.niklasmetzger.crownscore.client.xaero.NaviOption.anhaengen(cir.getReturnValue(), this, rightClickX, rightClickZ, rightClickDim);
+        } catch (Throwable t) {
+            de.niklasmetzger.crownscore.CrownsCore.LOGGER.debug("Navi-Eintrag im Kartenmenue fehlgeschlagen: {}", t.toString());
         }
     }
 }

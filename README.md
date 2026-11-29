@@ -46,6 +46,7 @@ in der Liste noch in der Tab-Vervollständigung auf (siehe Rechte).
 | Städte | `/stadt`, `liste [Nation]`, `pruefen`, `gruenden <Name>`, `wappen <Stadt> [Code,entfernen]`; Admin: `/cccore staedte [annehmen,ablehnen,uebertragen]`, `/cccore wappen annehmen,ablehnen` | Städte |
 | Villager-Händler | `/haendler`, `kaufen <Angebot> [geld,rohstoffe]`; Admin: `/cccore haendler setzen,entfernen` | Villager |
 | Postfach | `/postfach` | |
+| Navi | `/navi <Stadt>`, `/navi <x> <z>`, `/navi stopp`, Rechtsklick auf der World Map: Navi hierher | |
 | Flaggen | `/nation flagge`, `flagge anwenden <Code>`, `flagge entfernen`, `/umhang [an,aus]`; Admin: `/cccore flaggen [annehmen,ablehnen,vorschau]` | |
 | Kriege | `/krieg erklaeren <Gegner> <Kriegsart> <Grund>`, `liste`, `arten`, `frieden <Gegner>` (beide Seiten), `wechseln <Gegner> <Kriegsart>` (beide Seiten); Admin: `beenden <Nr> <Ergebnis>` | §4.1, §4.2 |
 | Duell | `/duell <Spieler>`, `annehmen`, `abbrechen` | Zweikampf ohne Krieg |
@@ -197,8 +198,8 @@ der Vatikan sind dafür zu klein, die Antarktis ist ausgelassen.
   `stadt.radius`, eine Glocke, `stadt.mindestAbstand` zur nächsten Stadt und das eigene
   Gebiet. Pro Nation ist ein Antrag gleichzeitig offen.
 - **Bestätigen:** Admins bekommen den Antrag im Spiel (Knöpfe Hinreisen, Annehmen,
-  Ablehnen), im `/postfach` und im Discord (Webhook `discord.antraege`, sonst News). Ist
-  der Antrags-Dienst eingerichtet (`antraege.schluessel`), steht im Discord ein Link zum
+  Ablehnen), im `/postfach` und im Discord (Webhook `webhookAntraege`, sonst News). Ist
+  der Antrags-Dienst eingerichtet (`antragSchluessel`), steht im Discord ein Link zum
   Entscheiden im Browser. Die Mod holt die Entscheidungen alle 30 Sekunden selbst ab.
 - **Karte:** Stadtgebiete (`stadt.gebietChunks` um die Mitte) bekommen auf beiden Karten
   einen goldenen Rahmen, wartende Anträge einen grauen gestrichelten.
@@ -215,7 +216,7 @@ der Vatikan sind dafür zu klein, die Antarktis ist ausgelassen.
 
 Läuft im Docker-Compose des Rechte-Editors (Python-Container, Seite unter
 `/antraege/`). In `editor/.env` `ANTRAEGE_SCHLUESSEL=<zufälliger Wert>` setzen, denselben
-Wert in der Mod-Config `antraege.schluessel`, dann `docker compose up -d`. Jeder Antrag
+Wert in `config/crownscore-geheim.toml` bei `antragSchluessel`, dann `docker compose up -d`. Jeder Antrag
 hat ein eigenes Token, das nur im Discord-Link steht (im Teil nach `#`, landet also in
 keinem Server-Log). Der Discord-Kanal für `antraege` sollte nur für Admins sichtbar sein.
 
@@ -242,6 +243,30 @@ Auflösung eines normalen Umhangs (512 × 256), Wappen und Schrift bleiben schar
 - **Client:** Sehen kann die Umhänge, wer Crowns Core im Modpack hat. Der Server
   schickt jede Textur nur einmal pro Spieler und danach nur noch Änderungen.
   Elytren und die Skin-Einstellung „Umhang aus“ werden beachtet.
+
+## Navi für Schiffe (`/navi`)
+
+Seeroute von der eigenen Position zu einer Stadt oder zu Koordinaten, wie bei einem
+Navi im Auto. Das Ziel setzt man mit `/navi <Stadt>`, `/navi <x> <z>` oder auf der
+World Map per Rechtsklick und **Navi hierher**. Liegt dort eine Stadt, heißt das Ziel
+wie sie.
+
+- **Route:** Der Server sucht auf der Weltkarte (ein Feld pro Chunk) den kürzesten Weg
+  über Wasser, um Küsten und Inseln herum, und meidet dabei die ersten Felder vor der
+  Küste. Meerengen, die auf dem Raster zu schmal sind (Gibraltar, Öresund, Großer Belt,
+  Dardanellen, Bosporus, Straße von Kertsch), sind geöffnet. Binnenseen wie das
+  Kaspische Meer sind getrennt. Die Suche läuft in einem eigenen Thread, Hamburg nach
+  New York dauert etwa 2 Sekunden.
+- **Anzeige:** Die Route liegt als blaue Linie auf Minimap und World Map, das Ziel als
+  weißer Ring und als Wegpunkt. In der Actionbar steht, wohin es geht („in 200 Blöcken
+  links halten“) und wie weit es noch ist.
+- **Unterwegs:** Wer mehr als 96 Blöcke von der Route abkommt, bekommt automatisch eine
+  neue Route. Am Ziel (40 Blöcke) endet das Navi von selbst, `/navi stopp` beendet es
+  vorher.
+- **Städte:** Wählbar sind die eigenen Städte und fremde, die man schon entdeckt hat.
+- **Config `[navi]`:** `aktiv`, `bloeckeProSekunde` für die geschätzte Fahrzeit.
+- **Client:** Die Linie braucht Crowns Core im Modpack. Ohne bekommt man die Wegpunkte
+  als Liste im Chat.
 
 ## Spielermodus
 
@@ -327,13 +352,13 @@ dort noch der Standard steht. Ein anderer Handler wie LuckPerms wird nicht
 ## Discord-Bot (`[discordbot]`)
 
 Ein eigener Bot mit Token, kein Webhook. Er läuft im Server mit, braucht keine
-zusätzliche Bibliothek und ist ausgeschaltet, bis `aktiv`, `token` und `server`
-gesetzt sind. Ist für eine Meldungsart ein Kanal gesetzt (`kanalKriegsnews`,
+zusätzliche Bibliothek und ist ausgeschaltet, bis `aktiv`, `server` und der Token
+(`botToken` in `config/crownscore-geheim.toml`) gesetzt sind. Ist für eine Meldungsart ein Kanal gesetzt (`kanalKriegsnews`,
 `kanalNews`, `kanalAktivitaet`, `kanalGericht`, `kanalAntraege`), schreibt der Bot
 dorthin, sonst gilt wie bisher der Webhook.
 
 **Einrichten:** Im Discord Developer Portal eine Application mit Bot anlegen, den
-Token in `token` eintragen (nie in Chats oder Repos). Für die Chat-Brücke den
+Token in `config/crownscore-geheim.toml` bei `botToken` eintragen (nie in Chats oder Repos). Für die Chat-Brücke den
 *Message Content Intent* einschalten. Den Bot mit den Scopes `bot` und
 `applications.commands` und den Rechten *Rollen verwalten*, *Spitznamen verwalten*,
 *Nachrichten senden* und *Dateien anhängen* einladen und seine Rolle über die
@@ -393,13 +418,21 @@ Besitzer eines OPAC-Claims wird über seine Nation zugeordnet.
 ## Config
 
 Liegt pro Welt unter `world/serverconfig/crownscore-server.toml` und wird beim
-ersten Start mit Kommentaren erzeugt. Wichtig:
+ersten Start mit Kommentaren erzeugt.
+
+**Zugangsdaten** stehen getrennt in `config/crownscore-geheim.toml` (neben den
+anderen Mod-Configs, nicht in der Welt): `botToken`, die Webhook-URLs
+`webhookKriegsnews`, `webhookGericht`, `webhookAktivitaet`, `webhookNews`,
+`webhookAntraege` und `antragSchluessel`. Grund: Forge schickt die Server-Config
+beim Einloggen an jeden Spieler, diese Datei nicht. Bis 1.9.0 standen die Werte in
+der Server-Config. Ab 1.10.0 verschiebt der Server sie beim Start selbst und leert sie
+dort.
+
+Wichtig in der Server-Config:
 
 - `weltkarte.aktiv`, `mitteX`, `mitteZ`, `bloeckeProGrad`, `chunksProTick`.
 - `chat.nationVorName`, `chat.nationAnzeige` (`NAME` oder `KUERZEL`),
   `chat.nationFarbe` (z.B. `&6`).
-- `discord.kriegsnews`, `discord.gericht`, `discord.aktivitaet`, `discord.news`:
-  Webhook-URLs der Discord-Kanäle.
 - `krieg.spawnRadius`, `krieg.kampfErlaubt`, `krieg.blitzkriegMinuten`.
 - `akte.campingMinuten`, `visum.visumSekunden`.
 - `aktivitaet.wocheStunden`, `wochenendeStunden`, `berichtWochentag`.
@@ -417,7 +450,7 @@ ersten Start mit Kommentaren erzeugt. Wichtig:
   `nurImEigenenGebiet`.
 - `villagerkauf.aktiv`, `angebote`, `grenzen`, `unbegrenztAb`, `aufschlagProzent`,
   `erholungProzentProTag`.
-- `antraege.webUrl`, `schluessel`, `discord.antraege`.
+- `antraege.webUrl` (Schlüssel und Webhook stehen in `crownscore-geheim.toml`).
 - `eroberung.kaufen`, `kaufGrundpreis`, `kaufProChunk`, `nachbarAbstandChunks`,
   `besetzen`, `nurImKrieg`, `nurKampfkrieg`, `besatzungGrundgebuehr`,
   `besatzungProChunk`, `haltezeitMinuten`, `nurWennVerteidigerOnline`,
@@ -462,9 +495,21 @@ Selbsttest: `./gradlew selftestJar` baut `crownscore-<Version>-selftest.jar`. Zu
 mit der Mod auf einen Testserver legen und in der Konsole `/cctest` eingeben. Zwei
 Fake-Spieler spielen dann Kampf und Modi, Blockprotokoll, Rollback, Restore, Undo,
 Inspektor, Befehlssichtbarkeit und Rechte durch, das Ergebnis steht als PASS/FAIL
-im Log. Weitere Suiten: `/cctest eroberung`, `/cctest karte`, `/cctest flagge`
-(nacheinander starten, nie gleichzeitig). Die Testdatei gehört nicht auf den echten
-Server.
+im Log. Weitere Suiten: `/cctest eroberung`, `/cctest karte`, `/cctest flagge`,
+`/cctest staedte`, `/cctest discord`, `/cctest navi` (nacheinander starten, nie
+gleichzeitig). Die Testdatei gehört nicht auf den echten Server.
+
+Client-Test des Navis auf Xaero's Karten: Testserver mit Mod, Selbsttest und OPAC
+starten, den Spieler `Admin` zum OP machen, dann
+
+```
+./gradlew runClient -PkartenTest -PquickPlay=127.0.0.1:<Port>
+```
+
+Der Client lädt Xaero's World Map, Minimap, xaerolib und OPAC dazu (xaerolib vorher aus
+dem Jar der World Map nach `build/kartentest-libs/` holen), setzt das Ziel über das
+Rechtsklick-Menü der World Map, prüft Neuberechnung, Ankunft und `/navi stopp` und
+legt Screenshots in `run/screenshots/` ab.
 
 ## Installation auf dem Server
 

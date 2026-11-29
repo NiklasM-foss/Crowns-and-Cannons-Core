@@ -149,7 +149,8 @@ public final class WorldMapHook {
 
         @Override
         public boolean chunkIsHighlit(ResourceKey<Level> dim, int cx, int cz) {
-            return dim == Level.OVERWORLD && (ClientMapFlags.hat(Claims.owner(dim, cx, cz)) || ClientMapFlags.stadtImChunk(cx, cz));
+            return dim == Level.OVERWORLD && (ClientMapFlags.hat(Claims.owner(dim, cx, cz)) || ClientMapFlags.stadtImChunk(cx, cz)
+                    || de.niklasmetzger.crownscore.client.ClientNavi.imChunk(cx, cz));
         }
 
         @Override
@@ -166,7 +167,8 @@ public final class WorldMapHook {
             }
             if (!flagge) java.util.Arrays.fill(resultStore, 0);
             boolean stadt = ClientMapFlags.staedteMalen(cx, cz, resultStore);
-            return flagge || stadt ? resultStore : null;
+            boolean navi = de.niklasmetzger.crownscore.client.ClientNavi.malen(cx, cz, resultStore);
+            return flagge || stadt || navi ? resultStore : null;
         }
 
         @Override

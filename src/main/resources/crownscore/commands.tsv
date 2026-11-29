@@ -200,6 +200,11 @@
 /cccore perms track <Laufbahn> info	ADMIN	Reihenfolge der Gruppen.
 /cccore perms track <Laufbahn> append|remove <Gruppe>	ADMIN	Gruppe hinten anhängen oder entfernen.
 /cccore perms track <Laufbahn> insert <Gruppe> <Position>	ADMIN	Gruppe an einer Stelle einfügen (1 = ganz vorn).
+@navi	Navi für Schiffe	Seeroute um Küsten und Inseln herum, als Linie auf Xaero's Minimap und World Map, mit Hinweisen in der Actionbar. Das Ziel geht auch per Rechtsklick auf der World Map (Navi hierher). Weicht man ab, wird die Route neu berechnet.
+/navi	ALLE	Zeigt das aktuelle Ziel und die Befehle.
+/navi <Stadt>	ALLE	Seeroute zu einer Stadt deiner Nation oder einer, die du entdeckt hast.
+/navi <x> <z>	ALLE	Seeroute zu Koordinaten.
+/navi stopp	ALLE	Navi beenden.
 @flagge	Flaggen und Umhänge	Jeder Bürger trägt die Flagge seiner Nation als Umhang: eigene Flagge aus dem Browser oder die echte Landesflagge. Dieselbe Flagge liegt auf Xaero's World Map und Minimap über jedem Land der Nation.
 /nation flagge	BUERGER	Zeigt die Flagge deiner Nation. Der Staatschef bekommt den Link zur Upload-Seite.
 /nation flagge anwenden <Code>	CHEF	Übernimmt die im Browser hochgeladene Flagge. Den Code zeigt die Upload-Seite.

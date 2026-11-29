@@ -64,11 +64,15 @@ public final class ClientSetup {
         public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
             ClientCapes.clear();
             ClientMapFlags.clear();
+            ClientNavi.clear();
         }
 
         @SubscribeEvent
         public static void onTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
-            if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) XaeroBridge.tick();
+            if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) {
+                XaeroBridge.tick();
+                ClientNavi.tick();
+            }
         }
     }
 }

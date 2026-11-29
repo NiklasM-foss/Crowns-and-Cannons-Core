@@ -8,13 +8,13 @@ import java.util.List;
 public final class CrownsConfig {
     public static final ForgeConfigSpec SPEC;
 
-    public static final ForgeConfigSpec.ConfigValue<String> WEBHOOK_KRIEGSNEWS;
-    public static final ForgeConfigSpec.ConfigValue<String> WEBHOOK_GERICHT;
-    public static final ForgeConfigSpec.ConfigValue<String> WEBHOOK_AKTIVITAET;
-    public static final ForgeConfigSpec.ConfigValue<String> WEBHOOK_NEWS;
-    public static final ForgeConfigSpec.ConfigValue<String> WEBHOOK_ANTRAEGE;
+    public static final ForgeConfigSpec.ConfigValue<String> ALT_WEBHOOK_KRIEGSNEWS;
+    public static final ForgeConfigSpec.ConfigValue<String> ALT_WEBHOOK_GERICHT;
+    public static final ForgeConfigSpec.ConfigValue<String> ALT_WEBHOOK_AKTIVITAET;
+    public static final ForgeConfigSpec.ConfigValue<String> ALT_WEBHOOK_NEWS;
+    public static final ForgeConfigSpec.ConfigValue<String> ALT_WEBHOOK_ANTRAEGE;
     public static final ForgeConfigSpec.BooleanValue BOT_AKTIV;
-    public static final ForgeConfigSpec.ConfigValue<String> BOT_TOKEN;
+    public static final ForgeConfigSpec.ConfigValue<String> ALT_BOT_TOKEN;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_GUILD;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_KRIEGSNEWS;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_GERICHT;
@@ -35,7 +35,7 @@ public final class CrownsConfig {
     public static final ForgeConfigSpec.IntValue BOT_PAUSE_MAX;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_KARTE_LINK;
     public static final ForgeConfigSpec.ConfigValue<String> ANTRAG_URL;
-    public static final ForgeConfigSpec.ConfigValue<String> ANTRAG_SCHLUESSEL;
+    public static final ForgeConfigSpec.ConfigValue<String> ALT_ANTRAG_SCHLUESSEL;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ADMINS;
     public static final ForgeConfigSpec.ConfigValue<String> ZEITZONE;
     public static final ForgeConfigSpec.BooleanValue CHAT_NATION;
@@ -84,6 +84,9 @@ public final class CrownsConfig {
     public static final ForgeConfigSpec.IntValue KARTE_MITTE_Z;
     public static final ForgeConfigSpec.DoubleValue KARTE_BLOECKE_PRO_GRAD;
     public static final ForgeConfigSpec.IntValue KARTE_CHUNKS_PRO_TICK;
+
+    public static final ForgeConfigSpec.BooleanValue NAVI_AKTIV;
+    public static final ForgeConfigSpec.DoubleValue NAVI_GESCHWINDIGKEIT;
 
     public static final ForgeConfigSpec.IntValue MODUS_GRUND_MINUTEN;
     public static final ForgeConfigSpec.IntValue MODUS_KAMPFSPERRE_SEKUNDEN;
@@ -158,12 +161,12 @@ public final class CrownsConfig {
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
 
-        b.comment("Discord-Webhooks. Leer lassen, wenn kein Kanal angebunden werden soll.").push("discord");
-        WEBHOOK_KRIEGSNEWS = b.comment("Kriegserklaerungen, Friedensschluesse, Blitzkrieg-Ablauf").define("kriegsnews", "");
-        WEBHOOK_GERICHT = b.comment("Export von Akten und Vertraegen").define("gericht", "");
-        WEBHOOK_AKTIVITAET = b.comment("Woechentlicher Aktivitaetsbericht").define("aktivitaet", "");
-        WEBHOOK_NEWS = b.comment("Allgemeine Meldungen (Wahlen, Kolonien, Darlehen). Leer = Kriegsnews-Webhook").define("news", "");
-        WEBHOOK_ANTRAEGE = b.comment("Antraege an die Admins (Stadtgruendungen). Leer = News-Webhook").define("antraege", "");
+        b.comment("Discord-Webhooks: stehen jetzt in config/crownscore-geheim.toml. Diese Datei schickt Forge an jeden Spieler.").push("discord");
+        ALT_WEBHOOK_KRIEGSNEWS = b.comment("Kriegserklaerungen, Friedensschluesse, Blitzkrieg-Ablauf (veraltet: steht jetzt in config/crownscore-geheim.toml, wird beim Start dorthin verschoben und hier geleert)").define("kriegsnews", "");
+        ALT_WEBHOOK_GERICHT = b.comment("Export von Akten und Vertraegen (veraltet: steht jetzt in config/crownscore-geheim.toml, wird beim Start dorthin verschoben und hier geleert)").define("gericht", "");
+        ALT_WEBHOOK_AKTIVITAET = b.comment("Woechentlicher Aktivitaetsbericht (veraltet: steht jetzt in config/crownscore-geheim.toml, wird beim Start dorthin verschoben und hier geleert)").define("aktivitaet", "");
+        ALT_WEBHOOK_NEWS = b.comment("Allgemeine Meldungen (veraltet: steht jetzt in config/crownscore-geheim.toml, wird beim Start dorthin verschoben und hier geleert)").define("news", "");
+        ALT_WEBHOOK_ANTRAEGE = b.comment("Antraege an die Admins (veraltet: steht jetzt in config/crownscore-geheim.toml, wird beim Start dorthin verschoben und hier geleert)").define("antraege", "");
         b.pop();
 
         b.comment("Discord-Bot: Slash-Befehle, Knoepfe, DMs, Rollen und Chat-Bruecke. Der Bot braucht im Developer Portal den",
@@ -171,7 +174,7 @@ public final class CrownsConfig {
                 "Nachrichten senden, Dateien anhaengen. Seine Rolle muss ueber den Nationsrollen stehen. Kanaele und Rollen als Discord-ID.",
                 "Ist ein Kanal hier gesetzt, schreibt der Bot dorthin statt des Webhooks.").push("discordbot");
         BOT_AKTIV = b.comment("Bot einschalten").define("aktiv", false);
-        BOT_TOKEN = b.comment("Bot-Token aus dem Developer Portal (geheim halten, nie in Chats oder Repos)").define("token", "");
+        ALT_BOT_TOKEN = b.comment("Bot-Token (veraltet: steht jetzt in config/crownscore-geheim.toml, wird beim Start dorthin verschoben und hier geleert)").define("token", "");
         BOT_GUILD = b.comment("ID des Discord-Servers").define("server", "");
         BOT_KANAL_KRIEGSNEWS = b.comment("Kanal fuer Kriegsnachrichten").define("kanalKriegsnews", "");
         BOT_KANAL_GERICHT = b.comment("Kanal fuer Akten und Vertraege").define("kanalGericht", "");
@@ -277,6 +280,12 @@ public final class CrownsConfig {
         KARTE_BLOECKE_PRO_GRAD = b.comment("Bloecke pro Laengengrad. 49152 Bloecke Kartenbreite / 360 = 136.5333")
                 .defineInRange("bloeckeProGrad", 49152.0 / 360.0, 1.0, 100000.0);
         KARTE_CHUNKS_PRO_TICK = b.comment("So viele Chunks prueft die Grenzanzeige fuer die Minimap pro Tick").defineInRange("chunksProTick", 6144, 256, 200000);
+        b.pop();
+
+        b.comment("Navi fuer Schiffe: /navi und Rechtsklick auf der World Map, Seeroute aus der Weltkarte").push("navi");
+        NAVI_AKTIV = b.comment("Navi an").define("aktiv", true);
+        NAVI_GESCHWINDIGKEIT = b.comment("Bloecke pro Sekunde, mit denen die Fahrzeit geschaetzt wird (Small Ships unter vollen Segeln)")
+                .defineInRange("bloeckeProSekunde", 8.0, 0.5, 100.0);
         b.pop();
 
         b.comment("Spielermodus: RP, Farm, AFK").push("modus");
@@ -392,7 +401,7 @@ public final class CrownsConfig {
                 "Der Server holt die Entscheidungen alle 30 Sekunden selbst ab, er braucht dafuer keinen offenen Port.").push("antraege");
         ANTRAG_URL = b.comment("Adresse der Seite, z.B. https://editor.example.de/antraege/. Leer = rechte.editorUrl mit antraege/ statt editor/")
                 .define("webUrl", "");
-        ANTRAG_SCHLUESSEL = b.comment("Gemeinsamer Schluessel mit dem Antrags-Dienst (ANTRAEGE_SCHLUESSEL in editor/.env). Leer = nur im Spiel entscheiden")
+        ALT_ANTRAG_SCHLUESSEL = b.comment("Schluessel fuer den Antrags-Dienst (veraltet: steht jetzt in config/crownscore-geheim.toml, wird beim Start dorthin verschoben und hier geleert)")
                 .define("schluessel", "");
         b.pop();
 

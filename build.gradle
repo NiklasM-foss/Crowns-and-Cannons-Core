@@ -98,6 +98,19 @@ minecraft {
             if (project.hasProperty('quickPlay')) {
                 args '--quickPlayMultiplayer', project.property('quickPlay')
             }
+            // Client-Test des Navis auf Xaero's Karten: -PkartenTest (verbindet sich mit dem Testserver)
+            if (project.hasProperty('kartenTest')) {
+                property 'crownscore.navi', '1'
+                // Mixins fremder Mods (Xaero) im Entwicklungs-Client: SRG-Namen der Refmaps umsetzen
+                property 'mixin.env.remapRefMap', 'true'
+                property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+                args '--mixin.config', 'crownscore.mixins.json', '--username', project.property('kartenTest') ?: 'Admin'
+                mods {
+                    crownscoretest {
+                        source sourceSets.selftest
+                    }
+                }
+            }
             // Client-Test der Umhaenge mit Screenshots: -PselftestClient
             if (project.hasProperty('selftestClient')) {
                 property 'crownscore.shot', '1'
@@ -135,6 +148,10 @@ minecraft {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
+    // Nur fuer -PkartenTest: xaerolib, aus dem Jar der World Map geholt (build/kartentest-libs)
+    if (project.hasProperty('kartenTest')) {
+        flatDir { dirs 'build/kartentest-libs' }
+    }
     // CurseMaven: Money for Everyone, Waystones, Balm (Versionen aus dem Modpack)
     maven {
         url "https://www.cursemaven.com"
@@ -159,6 +176,13 @@ dependencies {
     // Xaero's World Map und Minimap nur zum Kompilieren der Kartenflaggen (client/xaero), werden nicht mitgeliefert
     compileOnly fg.deobf("curse.maven:xaeros-world-map-317780:9067273")
     compileOnly fg.deobf("curse.maven:xaeros-minimap-263420:9067172")
+    if (project.hasProperty('kartenTest')) {
+        runtimeOnly fg.deobf("maven.modrinth:open-parties-and-claims:forge-1.20.1-0.33.0")
+        runtimeOnly fg.deobf("curse.maven:xaeros-world-map-317780:9067273")
+        runtimeOnly fg.deobf("curse.maven:xaeros-minimap-263420:9067172")
+        runtimeOnly fg.deobf("blank:xaerolib-forge-1.20.1:1.7.3")
+        runtimeOnly fg.deobf("curse.maven:money-for-everyone-782426:6494171") // liegt auf dem Testserver
+    }
 
     minecraftLibrary "com.h2database:h2:2.2.224"
     jarJar(group: 'com.h2database', name: 'h2', version: '[2.2.224,2.3)') {
