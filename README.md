@@ -46,6 +46,7 @@ in der Liste noch in der Tab-Vervollständigung auf (siehe Rechte).
 | Städte | `/stadt`, `liste [Nation]`, `pruefen`, `gruenden <Name>`, `wappen <Stadt> [Code,entfernen]`; Admin: `/cccore staedte [annehmen,ablehnen,uebertragen]`, `/cccore wappen annehmen,ablehnen` | Städte |
 | Villager-Händler | `/haendler`, `kaufen <Angebot> [geld,rohstoffe]`; Admin: `/cccore haendler setzen,entfernen` | Villager |
 | Postfach | `/postfach` | |
+| Warenbörse | `/boerse`, Rechtsklick auf einen Börsenanschluss: Angebote, Gesuche, Abholfach | |
 | Navi | `/navi <Stadt>`, `/navi <x> <z>`, `/navi stopp`, Rechtsklick auf der World Map: Navi hierher | |
 | Flaggen | `/nation flagge`, `flagge anwenden <Code>`, `flagge entfernen`, `/umhang [an,aus]`; Admin: `/cccore flaggen [annehmen,ablehnen,vorschau]` | |
 | Kriege | `/krieg erklaeren <Gegner> <Kriegsart> <Grund>`, `liste`, `arten`, `frieden <Gegner>` (beide Seiten), `wechseln <Gegner> <Kriegsart>` (beide Seiten); Admin: `beenden <Nr> <Ergebnis>` | §4.1, §4.2 |
@@ -243,6 +244,48 @@ Auflösung eines normalen Umhangs (512 × 256), Wappen und Schrift bleiben schar
 - **Client:** Sehen kann die Umhänge, wer Crowns Core im Modpack hat. Der Server
   schickt jede Textur nur einmal pro Spieler und danach nur noch Änderungen.
   Elytren und die Skin-Einstellung „Umhang aus“ werden beachtet.
+
+## Warenbörse (`/boerse`, Börsenanschlüsse)
+
+Spieler und Nationen handeln über eine Oberfläche miteinander. Statt einer Truhe am
+Marktplatz hängt jeder einen **Börsenanschluss** an sein eigenes Lager. Rechtsklick auf
+den Anschluss öffnet die Börse, die Ware geht beim Abschluss direkt von Lager zu Lager.
+
+![Anschlüsse](docs/bilder/warenboerse_anschluesse.png)
+
+| Block | Schließt an | Rezept |
+|---|---|---|
+| Börsenanschluss | Nachbarn mit Inventar: Truhen, Fässer, Iron Chests, Storage-Drawers-Controller, Mekanism-Behälter, aufgestellte Backpacks | Truhe, Gold, Smaragd, Komparator, Bretter |
+| ME-Börsenanschluss | das ganze AE2-Netz per Kabel, braucht Strom und einen Kanal | ME Interface, Engineering/Logic Processor, Fluix, Smaragdblock |
+| QIO-Börsenanschluss | neben einem QIO-Block: die ganze Frequenz (eigene oder öffentliche) | QIO Dashboard, Ultimate Control Circuit, Atomic Alloy, Polonium, Smaragdblock |
+| Create-Börsenanschluss | neben einem selbst gesetzten Stock Link: die Lager aller eigenen Packager im Netz | Stock Link, Precision Mechanism, Messing, Smaragdblock |
+
+Die Anschlüsse für AE2, QIO und Create gibt es nur, wenn die Mod geladen ist. Sie nutzen
+die Texturen der jeweiligen Mod (zur Laufzeit geladen) mit einem Schild darauf. Der
+ME-Anschluss hat eine Seite im AE2-Handbuch (GuideME), der Create-Anschluss eine
+Ponder-Szene (W über dem Block halten).
+
+**Handeln:**
+- **Angebot:** Ware aus dem Lager wählen (mit Anzeige, wie viel man hat), Menge pro Los,
+  Anzahl Lose und bis zu drei Preise zur Wahl, je Geld und/oder ein Gegenstand. Der Käufer
+  wählt beim Kauf einen Preis.
+- **Gesuch:** gesuchte Ware und genau eine Gegenleistung.
+- **Treuhand:** Was der Ersteller gibt, wird beim Erstellen aus Lager oder Konto genommen
+  und beim Zurückziehen zurückgegeben. Der Abschluss kann deshalb nicht an fehlender Ware
+  scheitern.
+- **Lieferung:** sofort von Lager zu Lager. Was nicht passt oder kein Lager hat, landet im
+  Abholfach. Die Lieferung steckt in einer eigenen Methode, damit später ein Zugsystem sie
+  übernehmen kann.
+- **Geld:** Spieler über Money for Everyone, Nationsanschlüsse über die Staatskasse
+  (Staatschef und Beamte). Erlöse für Spieler, die offline sind, gibt es beim Login. Die
+  Gebühr (`gebuehrProzent`) geht an die Staatskasse der Nation des Verkäufers.
+- **Meldungen:** neue Aufträge im Chat (mit Knopf zum Öffnen) und im Discord, der Ersteller
+  bekommt Käufe und Lieferungen gemeldet, offline ins Postfach.
+- **Schutz:** Anschlüsse abbauen darf nur der Besitzer oder ein Admin, fremde Anschlüsse
+  zeigen die Börse ohne Lager. QIO und Create nutzen nur eigene Frequenzen und Stock Links.
+
+![Angebote](docs/bilder/warenboerse_angebote.png)
+![Neuer Auftrag](docs/bilder/warenboerse_neu.png)
 
 ## Spielzeit in Google Sheets (`[tabelle]`)
 
@@ -540,6 +583,13 @@ Inspektor, Befehlssichtbarkeit und Rechte durch, das Ergebnis steht als PASS/FAI
 im Log. Weitere Suiten: `/cctest eroberung`, `/cctest karte`, `/cctest flagge`,
 `/cctest staedte`, `/cctest discord`, `/cctest navi` (nacheinander starten, nie
 gleichzeitig). Die Testdatei gehört nicht auf den echten Server.
+
+Client-Test der Warenbörse mit Screenshots (Testserver mit AE2, GuideME, Mekanism,
+Create und dem Selbsttest): `./gradlew runClient -PboerseTest -PquickPlay=127.0.0.1:<Port>`.
+Er baut mit `/cctest boersedemo` eine Ausstellung und Beispielaufträge und legt
+`run/screenshots/boerse_*.png` ab (Anschlüsse, Oberfläche, Preiswahl, Handbuch, Ponder).
+Flywheel und Registrate für Create holt der Client aus dem Create-Jar. Weitere Suiten:
+`/cctest boerse`, `/cctest boerselager` (ME, QIO, Create mit den echten Mods).
 
 Client-Test des Navis auf Xaero's Karten: Testserver mit Mod, Selbsttest und OPAC
 starten, den Spieler `Admin` zum OP machen, dann

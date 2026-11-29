@@ -128,7 +128,13 @@ public class SelfTest {
         })).then(Commands.literal("boerselager").executes(ctx -> {
             boerselager(ctx.getSource().getServer());
             return 1;
-        })));
+        })).then(Commands.literal("boersedemo").executes(ctx -> {
+            boerseDemo(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException(), false);
+            return 1;
+        }).then(Commands.literal("oeffnen").executes(ctx -> {
+            boerseDemo(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException(), true);
+            return 1;
+        }))));
     }
 
     @SubscribeEvent
@@ -923,7 +929,7 @@ public class SelfTest {
         step("Angebot", () -> {
             var bd = de.niklasmetzger.crownscore.boerse.BoerseData.get(server);
             String m = de.niklasmetzger.crownscore.boerse.BoerseService.ausfuehren(a, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 3, 0, false, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT), 32, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(10, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD), 1))));
-            check("Boerse: Angebot erstellt", m.contains("steht an der Boerse"), m);
+            check("Boerse: Angebot erstellt", m.contains("steht an der Börse"), m);
             check("Boerse: 96 Eisen in Treuhand (Truhe 32)", imKasten(truheA, net.minecraft.world.item.Items.IRON_INGOT) == 32, String.valueOf(imKasten(truheA, net.minecraft.world.item.Items.IRON_INGOT)));
             id[0] = bd.nextId - 1;
             String zuViel = de.niklasmetzger.crownscore.boerse.BoerseService.ausfuehren(a, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 1, 0, false, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT), 64, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(5, net.minecraft.world.item.ItemStack.EMPTY, 0))));
@@ -947,7 +953,7 @@ public class SelfTest {
         step("Gesuch und liefern", () -> {
             var bd = de.niklasmetzger.crownscore.boerse.BoerseData.get(server);
             String m = de.niklasmetzger.crownscore.boerse.BoerseService.ausfuehren(b, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 1, 0, true, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT), 16, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD), 3))));
-            check("Boerse: Gesuch erstellt", m.contains("steht an der Boerse"), m);
+            check("Boerse: Gesuch erstellt", m.contains("steht an der Börse"), m);
             check("Boerse: 3 Smaragde in Treuhand", imKasten(truheB, net.minecraft.world.item.Items.EMERALD) == 0, String.valueOf(imKasten(truheB, net.minecraft.world.item.Items.EMERALD)));
             long gid = bd.nextId - 1;
             String l = de.niklasmetzger.crownscore.boerse.BoerseService.ausfuehren(a,
@@ -968,7 +974,7 @@ public class SelfTest {
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG), 32, java.util.List.of(
                             new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND), 10),
                             new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(200, net.minecraft.world.item.ItemStack.EMPTY, 0))));
-            check("Boerse: Angebot mit zwei Preisen", m.contains("steht an der Boerse"), m);
+            check("Boerse: Angebot mit zwei Preisen", m.contains("steht an der Börse"), m);
             long hid = bd.nextId - 1;
             check("Boerse: zwei Preise gespeichert", bd.auftraege.get(hid) != null && bd.auftraege.get(hid).preise.size() == 2, "");
             double vorB = kasse.apply(nkB), vorA = kasse.apply(nkA);
@@ -993,7 +999,7 @@ public class SelfTest {
             for (int i = 0; i < ca.getContainerSize(); i++) if (ca.getItem(i).isEmpty()) ca.setItem(i, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
             String m = de.niklasmetzger.crownscore.boerse.BoerseService.ausfuehren(a,
                     de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.einfach(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ZURUECKZIEHEN, id[0], 0));
-            check("Boerse: zurueckgezogen", m.contains("zurueckgezogen"), m);
+            check("Boerse: zurueckgezogen", m.contains("zurückgezogen"), m);
             long eisenTruhe = imKasten(truheA, net.minecraft.world.item.Items.IRON_INGOT);
             long fach = bd.abholfach.getOrDefault("n:" + nkA, java.util.List.of()).stream().mapToLong(x -> x.anzahl).sum();
             check("Boerse: 32 Eisen zurueck (Truhe auf vorhandene Stapel, Rest Abholfach)", eisenTruhe + fach == 64, "Truhe " + eisenTruhe + ", Fach " + fach);
@@ -1170,6 +1176,158 @@ public class SelfTest {
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) lvl.setChunkForced((o.getX() >> 4) + dx, (o.getZ() >> 4) + dz, false);
             LOG.info("[CCTEST] Boersenlager fertig");
         });
+    }
+
+    private BlockPos demoOrt;
+
+    /** Ausstellung fuer Screenshots: vier Anschluesse, Lager mit Ware, Beispiel-Auftraege von zwei Demo-Nationen. */
+    private void boerseDemo(MinecraftServer srv, net.minecraft.server.level.ServerPlayer admin, boolean oeffnen) {
+        server = srv;
+        lvl = srv.overworld();
+        if (oeffnen) {
+            if (demoOrt != null && lvl.getBlockEntity(demoOrt) instanceof de.niklasmetzger.crownscore.boerse.AnschlussBlockEntity be) {
+                de.niklasmetzger.crownscore.boerse.BoerseService.oeffnen(admin, be);
+            }
+            return;
+        }
+        if (a == null) a = FakePlayerFactory.get(lvl, new GameProfile(A_ID, "TestAlpha"));
+        if (b == null) b = FakePlayerFactory.get(lvl, new GameProfile(B_ID, "TestBeta"));
+        BlockPos sp = lvl.getSharedSpawnPos();
+        BlockPos d = new BlockPos(sp.getX() + 200, lvl.getMaxBuildHeight() - 60, sp.getZ() + 200);
+        // Blick nach Sueden: +x liegt links. Von links nach rechts: allgemein (x=9), ME (6), QIO (3), Create (0)
+        BlockPos allg = d.east(9);
+        demoOrt = allg;
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) lvl.setChunkForced((d.getX() >> 4) + dx, (d.getZ() >> 4) + dz, true);
+        var luft = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        // Reste frueherer Laeufe: Behaelter leeren (sonst fallen die Sachen heraus) und herumliegende Items entfernen
+        for (int x = -3; x <= 13; x++) for (int z = -9; z <= 4; z++) for (int y = -6; y <= 4; y++) {
+            if (lvl.getBlockEntity(d.offset(x, y, z)) instanceof net.minecraft.world.Container c) c.clearContent();
+        }
+        for (int x = -3; x <= 13; x++) for (int z = -9; z <= 4; z++) {
+            for (int y = -6; y <= 4; y++) lvl.setBlock(d.offset(x, y, z), luft, 2);
+            lvl.setBlock(d.offset(x, -1, z), ((x + z) % 2 == 0 ? net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE
+                    : net.minecraft.world.level.block.Blocks.SMOOTH_STONE).defaultBlockState(), 2);
+        }
+        lvl.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(d.offset(-5, -8, -11), d.offset(15, 8, 6)))
+                .forEach(net.minecraft.world.entity.Entity::discard);
+        java.util.function.BiConsumer<BlockPos, UUID> besitz = (p, id) -> {
+            if (lvl.getBlockEntity(p) instanceof de.niklasmetzger.crownscore.boerse.AnschlussBlockEntity x) {
+                x.besitzer = id;
+                x.besitzerName = id.equals(admin.getUUID()) ? admin.getGameProfile().getName() : "Demo";
+            }
+        };
+        java.util.function.BiConsumer<BlockPos, net.minecraft.world.item.ItemStack[]> fuellen = (p, st) -> {
+            if (lvl.getBlockEntity(p) instanceof net.minecraft.world.Container c) for (int i = 0; i < st.length; i++) c.setItem(i, st[i]);
+        };
+        var I = new Object() {
+            net.minecraft.world.item.ItemStack s(net.minecraft.world.item.Item it, int n) {
+                return new net.minecraft.world.item.ItemStack(it, n);
+            }
+        };
+        // 1) allgemeiner Anschluss mit Truhe
+        lvl.setBlock(allg, de.niklasmetzger.crownscore.boerse.BoerseRegistry.INVENTAR.get().defaultBlockState(), 3);
+        besitz.accept(allg, admin.getUUID());
+        lvl.setBlock(allg.south(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        fuellen.accept(allg.south(), new net.minecraft.world.item.ItemStack[]{
+                I.s(net.minecraft.world.item.Items.WHEAT, 64), I.s(net.minecraft.world.item.Items.WHEAT, 64), I.s(net.minecraft.world.item.Items.WHEAT, 64),
+                I.s(net.minecraft.world.item.Items.GOLD_INGOT, 50), I.s(net.minecraft.world.item.Items.DIAMOND, 30), I.s(net.minecraft.world.item.Items.OAK_LOG, 64),
+                I.s(net.minecraft.world.item.Items.SPRUCE_LOG, 64), I.s(net.minecraft.world.item.Items.IRON_INGOT, 64), I.s(net.minecraft.world.item.Items.COPPER_INGOT, 64),
+                I.s(net.minecraft.world.item.Items.BREAD, 32), I.s(net.minecraft.world.item.Items.REDSTONE, 64), I.s(net.minecraft.world.item.Items.EMERALD, 12),
+                I.s(net.minecraft.world.item.Items.LEATHER, 20), I.s(net.minecraft.world.item.Items.GUNPOWDER, 40), I.s(net.minecraft.world.item.Items.COAL, 64)});
+        // 2) ME
+        if (net.minecraftforge.fml.ModList.get().isLoaded("ae2")) {
+            BlockPos m = d.east(6);
+            lvl.setBlock(m, de.niklasmetzger.crownscore.boerse.BoerseMe.BLOCK.get().defaultBlockState(), 3);
+            besitz.accept(m, admin.getUUID());
+            lvl.setBlock(m.south(), zustand("ae2:drive"), 3);
+            lvl.setBlock(m.south().south(), zustand("ae2:creative_energy_cell"), 3);
+            if (lvl.getBlockEntity(m.south()) instanceof appeng.blockentity.storage.DriveBlockEntity dr) {
+                dr.getInternalInventory().setItemDirect(0, ding("ae2:item_storage_cell_4k", 1));
+            }
+        }
+        // 3) QIO
+        if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism")) {
+            BlockPos q = d.east(3);
+            lvl.setBlock(q, de.niklasmetzger.crownscore.boerse.BoerseQio.BLOCK.get().defaultBlockState(), 3);
+            besitz.accept(q, admin.getUUID());
+            lvl.setBlock(q.south(), zustand("mekanism:qio_drive_array"), 3);
+            if (lvl.getBlockEntity(q.south()) instanceof mekanism.common.tile.base.TileEntityMekanism t) {
+                t.getFrequencyComponent().setFrequencyFromData(mekanism.common.lib.frequency.FrequencyType.QIO,
+                        new mekanism.common.lib.frequency.Frequency.FrequencyIdentity("Kontor", false), admin.getUUID());
+                var slots = t.getInventorySlots(null);
+                if (!slots.isEmpty()) slots.get(0).setStack(ding("mekanism:qio_drive_base", 1));
+            }
+        }
+        // 4) Create: Truhe hinten, Packager schaut nach vorn, Stock Link oben, Anschluss davor auf einem Gehaeuse
+        if (net.minecraftforge.fml.ModList.get().isLoaded("create")) {
+            BlockPos c = d;
+            lvl.setBlock(c.south(2), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            fuellen.accept(c.south(2), new net.minecraft.world.item.ItemStack[]{I.s(net.minecraft.world.item.Items.ANDESITE, 64), I.s(net.minecraft.world.item.Items.IRON_NUGGET, 64)});
+            var pk = zustand("create:packager");
+            if (pk != null) lvl.setBlock(c.south(), pk.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.NORTH), 3);
+            var sl = zustand("create:stock_link");
+            if (sl != null) {
+                sl = sl.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.ATTACH_FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR);
+                lvl.setBlock(c.south().above(), sl, 3);
+            }
+            lvl.setBlock(c, zustand("create:andesite_casing"), 3);
+            lvl.setBlock(c.above(), de.niklasmetzger.crownscore.boerse.BoerseCreate.BLOCK.get().defaultBlockState(), 3);
+            besitz.accept(c.above(), admin.getUUID());
+            if (lvl.getBlockEntity(c.south().above()) instanceof com.simibubi.create.content.logistics.packagerLink.PackagerLinkBlockEntity link) {
+                link.placedBy = admin.getUUID();
+                var bh = com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour.get(link,
+                        com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour.TYPE);
+                if (bh != null) {
+                    bh.freqId = UUID.nameUUIDFromBytes(("demo" + admin.getUUID()).getBytes());
+                    com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour.keepAlive(bh);
+                }
+            }
+        }
+        // Demo-Nationen mit eigenem Lager unter der Plattform
+        CrownsData cd = CrownsData.get(server);
+        var bd = de.niklasmetzger.crownscore.boerse.BoerseData.get(server);
+        bd.auftraege.clear();
+        String[][] nat = {{"Hanse", "HAN"}, {"Venedig", "VEN"}};
+        FakePlayer[] chefs = {a, b};
+        for (int i = 0; i < 2; i++) {
+            Nation n = new Nation(nat[i][0], nat[i][1]);
+            n.chef = chefs[i].getUUID();
+            n.mitglieder.put(chefs[i].getUUID(), chefs[i].getGameProfile().getName());
+            cd.nations.put(n.key(), n);
+            de.niklasmetzger.crownscore.treasury.TreasuryService.credit(cd, n.key(), 5000);
+            BlockPos u = d.offset(i * 4, -5, 0);
+            lvl.setBlock(u, de.niklasmetzger.crownscore.boerse.BoerseRegistry.INVENTAR.get().defaultBlockState(), 3);
+            besitz.accept(u, chefs[i].getUUID());
+            if (lvl.getBlockEntity(u) instanceof de.niklasmetzger.crownscore.boerse.AnschlussBlockEntity x) x.nation = n.key();
+            lvl.setBlock(u.south(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            fuellen.accept(u.south(), i == 0
+                    ? new net.minecraft.world.item.ItemStack[]{I.s(net.minecraft.world.item.Items.OAK_LOG, 64), I.s(net.minecraft.world.item.Items.OAK_LOG, 64),
+                    I.s(net.minecraft.world.item.Items.OAK_LOG, 64), I.s(net.minecraft.world.item.Items.IRON_INGOT, 64), I.s(net.minecraft.world.item.Items.DIAMOND, 4)}
+                    : new net.minecraft.world.item.ItemStack[]{I.s(net.minecraft.world.item.Items.EMERALD, 64), I.s(net.minecraft.world.item.Items.GLASS, 64),
+                    I.s(net.minecraft.world.item.Items.DIAMOND, 10)});
+            chefs[i].setPos(u.getX() + 0.5, u.getY() + 1, u.getZ() + 0.5);
+            de.niklasmetzger.crownscore.boerse.BoerseService.oeffnen(chefs[i], (de.niklasmetzger.crownscore.boerse.AnschlussBlockEntity) lvl.getBlockEntity(u));
+        }
+        cd.setDirty();
+        java.util.function.BiFunction<FakePlayer, de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion, String> mach = de.niklasmetzger.crownscore.boerse.BoerseService::ausfuehren;
+        var E = net.minecraft.world.item.ItemStack.EMPTY;
+        LOG.info("[CCTEST] Demo: {}", mach.apply(a, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 3, 0, false,
+                I.s(net.minecraft.world.item.Items.OAK_LOG, 1), 64, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(0, I.s(net.minecraft.world.item.Items.DIAMOND, 1), 10),
+                new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(200, E, 0)))));
+        LOG.info("[CCTEST] Demo: {}", mach.apply(a, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 2, 0, false,
+                I.s(net.minecraft.world.item.Items.IRON_INGOT, 1), 32, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(150, E, 0)))));
+        LOG.info("[CCTEST] Demo: {}", mach.apply(b, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 4, 0, false,
+                I.s(net.minecraft.world.item.Items.EMERALD, 1), 16, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(0, I.s(net.minecraft.world.item.Items.GOLD_INGOT, 1), 12)))));
+        LOG.info("[CCTEST] Demo: {}", mach.apply(b, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 1, 0, false,
+                I.s(net.minecraft.world.item.Items.GLASS, 1), 64, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(45.5, E, 0),
+                new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(0, I.s(net.minecraft.world.item.Items.COAL, 1), 32)))));
+        LOG.info("[CCTEST] Demo: {}", mach.apply(b, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 5, 0, true,
+                I.s(net.minecraft.world.item.Items.WHEAT, 1), 64, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(80, E, 0)))));
+        LOG.info("[CCTEST] Demo: {}", mach.apply(a, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 1, 0, true,
+                I.s(net.minecraft.world.item.Items.GOLD_INGOT, 1), 8, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(0, I.s(net.minecraft.world.item.Items.DIAMOND, 1), 2)))));
+        // Spieler vor die Ausstellung stellen, Blick auf die Anschluesse
+        admin.teleportTo(lvl, d.getX() + 5.5, d.getY() + 1.2, d.getZ() - 6.5, 0f, 22f);
+        lvl.setDayTime(6000);
     }
 
     private void navi(MinecraftServer srv) {

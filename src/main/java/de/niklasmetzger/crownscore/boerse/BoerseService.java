@@ -58,12 +58,12 @@ public final class BoerseService {
 
     public static void oeffnen(ServerPlayer p, AnschlussBlockEntity be) {
         if (!CrownsConfig.BOERSE_AKTIV.get()) {
-            Msg.player(p, "§cDie Warenboerse ist ausgeschaltet.");
+            Msg.player(p, "§cDie Warenbörse ist ausgeschaltet.");
             return;
         }
         if (!darf(p, be)) {
-            Msg.player(p, "§eDieser Anschluss gehoert " + (be.nation.isEmpty() ? be.besitzerName : "der Nation " + nationName(p.server, be.nation))
-                    + ". Du siehst die Boerse ohne Lager.");
+            Msg.player(p, "§eDieser Anschluss gehört " + (be.nation.isEmpty() ? be.besitzerName : "der Nation " + nationName(p.server, be.nation))
+                    + ". Du siehst die Börse ohne Lager.");
             ohneLager(p);
             return;
         }
@@ -73,7 +73,7 @@ public final class BoerseService {
 
     public static void ohneLager(ServerPlayer p) {
         if (!CrownsConfig.BOERSE_AKTIV.get()) {
-            Msg.player(p, "§cDie Warenboerse ist ausgeschaltet.");
+            Msg.player(p, "§cDie Warenbörse ist ausgeschaltet.");
             return;
         }
         SITZUNGEN.remove(p.getUUID());
@@ -94,7 +94,7 @@ public final class BoerseService {
 
     static void senden(ServerPlayer p, boolean oeffnen, String meldung) {
         if (!CcNetwork.present(p)) {
-            Msg.player(p, "§cFuer die Warenboerse brauchst du Crowns Core im Spiel (Modpack).");
+            Msg.player(p, "§cFür die Warenbörse brauchst du Crowns Core im Spiel (Modpack).");
             return;
         }
         BoerseData d = BoerseData.get(p.server);
@@ -153,7 +153,7 @@ public final class BoerseService {
                 default -> "";
             };
         } catch (Exception e) {
-            CrownsCore.LOGGER.error("Warenboerse: Fehler bei Aktion {} von {}", a.art(), p.getGameProfile().getName(), e);
+            CrownsCore.LOGGER.error("Warenbörse: Fehler bei Aktion {} von {}", a.art(), p.getGameProfile().getName(), e);
             meldung = "§cInterner Fehler, nichts wurde gebucht.";
         }
         return meldung;
@@ -163,24 +163,24 @@ public final class BoerseService {
         BoerseData d = BoerseData.get(p.server);
         ItemStack ware = x.ware().copyWithCount(1);
         int menge = x.menge(), lose = x.lose();
-        if (ware.isEmpty()) return "§cWaehle eine Ware.";
+        if (ware.isEmpty()) return "§cWähle eine Ware.";
         if (menge < 1 || menge > 100_000) return "§cMenge pro Los muss zwischen 1 und 100.000 liegen.";
-        if (lose < 1 || lose > 1000) return "§cLose muessen zwischen 1 und 1.000 liegen.";
+        if (lose < 1 || lose > 1000) return "§cLose müssen zwischen 1 und 1.000 liegen.";
         List<BoerseNetz.Preis> preise = new ArrayList<>();
         for (BoerseNetz.Preis pr : x.preise()) {
             double g = Math.round(pr.geld() * 100) / 100.0;
-            if (g < 0 || g > 1e9 || Double.isNaN(g)) return "§cUngueltiger Preis.";
+            if (g < 0 || g > 1e9 || Double.isNaN(g)) return "§cUngültiger Preis.";
             boolean item = !pr.item().isEmpty();
             if (item && (pr.menge() < 1 || pr.menge() > 100_000)) return "§cDie Menge eines Gegenstands muss zwischen 1 und 100.000 liegen.";
             if (g <= 0 && !item) continue; // leere Zeile
             preise.add(new BoerseNetz.Preis(g, item ? pr.item().copyWithCount(1) : ItemStack.EMPTY, item ? pr.menge() : 0));
         }
-        if (preise.isEmpty()) return "§cLege fest, was du dafuer willst oder bietest (Geld und/oder ein Gegenstand).";
-        if (preise.size() > 3) return "§cHoechstens drei Preise zur Wahl.";
+        if (preise.isEmpty()) return "§cLege fest, was du dafür willst oder bietest (Geld und/oder ein Gegenstand).";
+        if (preise.size() > 3) return "§cHöchstens drei Preise zur Wahl.";
         if (x.gesuch() && preise.size() > 1) return "§cBei einem Gesuch geht nur eine Gegenleistung (sie wird vorher hinterlegt).";
         long eigene = d.auftraege.values().stream().filter(a -> a.ersteller != null && a.ersteller.equals(p.getUUID())).count();
         if (eigene >= CrownsConfig.BOERSE_MAX_AUFTRAEGE.get() && !Perms.isAdmin(p)) {
-            return "§cDu hast schon " + eigene + " offene Auftraege, mehr gehen nicht.";
+            return "§cDu hast schon " + eigene + " offene Aufträge, mehr gehen nicht.";
         }
         AnschlussBlockEntity be = anschluss(p);
         Lager lager = be == null ? null : be.lager();
@@ -192,7 +192,7 @@ public final class BoerseService {
         long gibAnzahl = (long) (gesuch ? bezahlt.menge() : menge) * lose;
         double gibGeld = gesuch ? bezahlt.geld() * lose : 0;
         if (!gibItem.isEmpty()) {
-            if (lager == null || !lager.bereit()) return "§cDafuer brauchst du einen Boersen-Anschluss mit Lager (Rechtsklick auf den Anschluss).";
+            if (lager == null || !lager.bereit()) return "§cDafür brauchst du einen Börsen-Anschluss mit Lager (Rechtsklick auf den Anschluss).";
             long da = lager.entnehmen(gibItem, gibAnzahl, true);
             if (da < gibAnzahl) return "§cIm Lager sind nur " + da + " " + name(gibItem) + ", du brauchst " + gibAnzahl + ".";
         }
@@ -203,7 +203,7 @@ public final class BoerseService {
             if (raus < gibAnzahl) {
                 lager.einlagern(gibItem, raus, false);
                 if (gibGeld > 0) zahlen(p.server, konto, gibGeld);
-                return "§cDas Lager hat sich geaendert, bitte noch einmal.";
+                return "§cDas Lager hat sich geändert, bitte noch einmal.";
             }
         }
         Auftrag a = new Auftrag();
@@ -220,9 +220,9 @@ public final class BoerseService {
         a.anschluss = be == null ? "" : be.adresse();
         d.auftraege.put(a.id, a);
         d.setDirty();
-        CrownsCore.LOGGER.info("Warenboerse: {} erstellt #{} {}", p.getGameProfile().getName(), a.id, beschreibung(a));
+        CrownsCore.LOGGER.info("Warenbörse: {} erstellt #{} {}", p.getGameProfile().getName(), a.id, beschreibung(a));
         bekanntgeben(p.server, a);
-        return "§aAuftrag #" + a.id + " steht an der Boerse.";
+        return "§aAuftrag #" + a.id + " steht an der Börse.";
     }
 
     static String annehmen(ServerPlayer p, long id, int anzahl, int option) {
@@ -243,7 +243,7 @@ public final class BoerseService {
         long gibAnzahl = (long) (angebot ? pr.menge() : a.menge) * n;
         double gibGeld = angebot ? pr.geld() * n : 0;
         if (!gibItem.isEmpty()) {
-            if (lager == null || !lager.bereit()) return "§cDafuer brauchst du einen Boersen-Anschluss mit Lager (Rechtsklick auf den Anschluss).";
+            if (lager == null || !lager.bereit()) return "§cDafür brauchst du einen Börsen-Anschluss mit Lager (Rechtsklick auf den Anschluss).";
             long da = lager.entnehmen(gibItem, gibAnzahl, true);
             if (da < gibAnzahl) return "§cIm Lager sind nur " + da + " " + name(gibItem) + ", du brauchst " + gibAnzahl + ".";
         }
@@ -254,7 +254,7 @@ public final class BoerseService {
             if (raus < gibAnzahl) {
                 lager.einlagern(gibItem, raus, false);
                 if (gibGeld > 0) zahlen(p.server, konto, gibGeld);
-                return "§cDas Lager hat sich geaendert, bitte noch einmal.";
+                return "§cDas Lager hat sich geändert, bitte noch einmal.";
             }
         }
         String adresse = be == null ? "" : be.adresse();
@@ -275,10 +275,10 @@ public final class BoerseService {
         if (a.lose <= 0) d.auftraege.remove(a.id);
         d.setDirty();
         String was = (long) a.menge * n + "x " + name(a.ware);
-        CrownsCore.LOGGER.info("Warenboerse: {} nimmt {} Los(e) von #{} an ({})", p.getGameProfile().getName(), n, a.id, beschreibung(a));
+        CrownsCore.LOGGER.info("Warenbörse: {} nimmt {} Los(e) von #{} an ({})", p.getGameProfile().getName(), n, a.id, beschreibung(a));
         benachrichtigen(p.server, a, "§a" + kontoName(p.server, konto) + (angebot ? " hat bei dir gekauft: §f" : " hat dir geliefert: §f") + was
                 + (a.lose > 0 ? "§a (noch " + a.lose + " Lose offen)" : "§a, Auftrag erledigt"));
-        return "§a" + (angebot ? "Gekauft: " : "Geliefert: ") + was + (gebuehr > 0 && !angebot ? " §7(Gebuehr " + Msg.money(gebuehr) + ")" : "");
+        return "§a" + (angebot ? "Gekauft: " : "Geliefert: ") + was + (gebuehr > 0 && !angebot ? " §7(Gebühr " + Msg.money(gebuehr) + ")" : "");
     }
 
     static String zurueckziehen(ServerPlayer p, long id) {
@@ -289,8 +289,8 @@ public final class BoerseService {
         rueckgabe(p.server, a);
         d.auftraege.remove(a.id);
         d.setDirty();
-        if (!eigen(p, a)) benachrichtigen(p.server, a, "§eDein Auftrag #" + a.id + " wurde von einem Admin zurueckgezogen.");
-        return "§aAuftrag #" + a.id + " zurueckgezogen, die Treuhand geht zurueck.";
+        if (!eigen(p, a)) benachrichtigen(p.server, a, "§eDein Auftrag #" + a.id + " wurde von einem Admin zurückgezogen.");
+        return "§aAuftrag #" + a.id + " zurückgezogen, die Treuhand geht zurück.";
     }
 
     /** Treuhand eines Auftrags an den Ersteller zurueck. */
@@ -335,7 +335,7 @@ public final class BoerseService {
         }
         if (fach.isEmpty()) d.abholfach.remove(konto);
         d.setDirty();
-        return bewegt == 0 ? "§cKein Platz." : "§a" + bewegt + " Gegenstaende abgeholt" + (fach.isEmpty() ? "." : ", der Rest passt nicht mehr.");
+        return bewegt == 0 ? "§cKein Platz." : "§a" + bewegt + " Gegenstände abgeholt" + (fach.isEmpty() ? "." : ", der Rest passt nicht mehr.");
     }
 
     // ---- Lieferung und Geld ------------------------------------------------
@@ -440,14 +440,34 @@ public final class BoerseService {
         }
         String gegen = String.join(" oder ", opt);
         return (a.typ == Auftrag.Typ.ANGEBOT ? "bietet " : "sucht ") + a.menge + "x " + name(a.ware)
-                + (a.typ == Auftrag.Typ.ANGEBOT ? " fuer " : ", zahlt ") + gegen + (a.loseGesamt > 1 ? " (" + a.loseGesamt + " Lose)" : "");
+                + (a.typ == Auftrag.Typ.ANGEBOT ? " für " : ", zahlt ") + gegen + (a.loseGesamt > 1 ? " (" + a.loseGesamt + " Lose)" : "");
+    }
+
+    /** Wie {@link #beschreibung}, aber mit uebersetzbaren Gegenstandsnamen fuer den Chat. */
+    static MutableComponent beschreibungText(Auftrag a) {
+        MutableComponent c = Component.literal("§7" + (a.typ == Auftrag.Typ.ANGEBOT ? "bietet " : "sucht ") + a.menge + "× ");
+        c.append(a.ware.getHoverName().copy().withStyle(net.minecraft.ChatFormatting.WHITE));
+        c.append(Component.literal("§7" + (a.typ == Auftrag.Typ.ANGEBOT ? " für " : ", zahlt ")));
+        for (int i = 0; i < a.preise.size(); i++) {
+            BoerseNetz.Preis pr = a.preise.get(i);
+            if (i > 0) c.append(Component.literal("§7 oder "));
+            if (pr.geld() > 0) c.append(Component.literal("§f" + Msg.money(pr.geld()) + " Geld"));
+            if (pr.geld() > 0 && pr.mitItem()) c.append(Component.literal("§7 + "));
+            if (pr.mitItem()) {
+                c.append(Component.literal("§f" + pr.menge() + "× "));
+                c.append(pr.item().getHoverName().copy().withStyle(net.minecraft.ChatFormatting.WHITE));
+            }
+        }
+        if (a.loseGesamt > 1) c.append(Component.literal("§7 (" + a.loseGesamt + " Lose)"));
+        return c;
     }
 
     static void bekanntgeben(MinecraftServer server, Auftrag a) {
         if (CrownsConfig.BOERSE_MELDUNG.get()) {
-            MutableComponent c = Component.literal(Msg.PREFIX + "§6Boerse: §f" + a.name + "§7 " + beschreibung(a) + " ");
+            // Gegenstandsnamen als Uebersetzungsschluessel, damit jeder Client sie in seiner Sprache zeigt
+            MutableComponent c = Component.literal(Msg.PREFIX + "§6Börse: §f" + a.name + " ").append(beschreibungText(a)).append(" ");
             c.append(Component.literal("§e[Ansehen]").setStyle(Style.EMPTY.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/boerse"))
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Warenboerse oeffnen (handeln geht am Anschluss)")))));
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Warenbörse öffnen (handeln geht am Anschluss)")))));
             server.getPlayerList().broadcastSystemMessage(c, false);
         }
         if (CrownsConfig.BOERSE_DISCORD.get()) {
@@ -460,7 +480,7 @@ public final class BoerseService {
         if (a.ersteller == null) return;
         ServerPlayer p = server.getPlayerList().getPlayer(a.ersteller);
         if (p != null) Msg.player(p, text);
-        else de.niklasmetzger.crownscore.handel.Postfach.an(server, a.ersteller, "Warenboerse", text.replaceAll("§.", ""), "/boerse");
+        else de.niklasmetzger.crownscore.handel.Postfach.an(server, a.ersteller, "Warenbörse", text.replaceAll("§.", ""), "/boerse");
     }
 
     public static final class BoerseEvents {
@@ -470,12 +490,12 @@ public final class BoerseService {
             BoerseData d = BoerseData.get(p.server);
             Double g = d.guthaben.remove(p.getUUID());
             if (g != null && g > 0) {
-                if (Economy.get().deposit(p, g)) Msg.player(p, "§aErloese von der Warenboerse: §f" + Msg.money(g));
+                if (Economy.get().deposit(p, g)) Msg.player(p, "§aErlöse von der Warenbörse: §f" + Msg.money(g));
                 else d.guthaben.put(p.getUUID(), g);
                 d.setDirty();
             }
             if (!d.abholfach.getOrDefault(spielerKonto(p), List.of()).isEmpty()) {
-                Msg.player(p, "§eIn deinem Abholfach an der Warenboerse liegen Gegenstaende (/boerse).");
+                Msg.player(p, "§eIn deinem Abholfach an der Warenbörse liegen Gegenstände (/börse).");
             }
         }
 

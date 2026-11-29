@@ -205,6 +205,8 @@
 /cccore perms track <Laufbahn> info	ADMIN	Reihenfolge der Gruppen.
 /cccore perms track <Laufbahn> append|remove <Gruppe>	ADMIN	Gruppe hinten anhängen oder entfernen.
 /cccore perms track <Laufbahn> insert <Gruppe> <Position>	ADMIN	Gruppe an einer Stelle einfügen (1 = ganz vorn).
+@boerse	Warenbörse	Angebote und Gesuche zwischen Spielern und Nationen. Gehandelt wird über Börsenanschlüsse an Lagern (Truhen, AE2, Mekanism QIO, Create), Rechtsklick auf den Anschluss öffnet die Börse. Ware und Gegenleistung gehen beim Abschluss direkt von Lager zu Lager.
+/boerse	ALLE	Warenbörse ohne Lager öffnen: Aufträge ansehen, eigene zurückziehen, Abholfach leeren, Waren nur gegen Geld kaufen.
 @navi	Navi für Schiffe	Seeroute um Küsten und Inseln herum, als Linie auf Xaero's Minimap und World Map, mit Hinweisen in der Actionbar. Das Ziel geht auch per Rechtsklick auf der World Map (Navi hierher). Weicht man ab, wird die Route neu berechnet.
 /navi	ALLE	Zeigt das aktuelle Ziel und die Befehle.
 /navi <Stadt>	ALLE	Seeroute zu einer Stadt deiner Nation oder einer, die du entdeckt hast.

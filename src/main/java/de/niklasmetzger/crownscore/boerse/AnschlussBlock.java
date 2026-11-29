@@ -65,7 +65,7 @@ public class AnschlussBlock extends BaseEntityBlock {
     public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof AnschlussBlockEntity be && be.besitzer != null
                 && !be.besitzer.equals(player.getUUID()) && !(player instanceof ServerPlayer sp && de.niklasmetzger.crownscore.util.Perms.isAdmin(sp))) {
-            player.displayClientMessage(Component.literal("Dieser Anschluss gehoert " + be.besitzerName + ".").withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(Component.literal("Dieser Anschluss gehört " + be.besitzerName + ".").withStyle(ChatFormatting.RED), true);
             return false;
         }
         return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
@@ -81,6 +81,6 @@ public class AnschlussBlock extends BaseEntityBlock {
     @Override
     public void appendHoverText(ItemStack stack, BlockGetter level, List<Component> tip, TooltipFlag flag) {
         tip.add(Component.literal(hinweis).withStyle(ChatFormatting.GRAY));
-        tip.add(Component.literal("Rechtsklick: Warenboerse").withStyle(ChatFormatting.DARK_GRAY));
+        tip.add(Component.literal("Rechtsklick: Warenbörse").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

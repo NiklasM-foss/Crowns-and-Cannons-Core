@@ -340,10 +340,12 @@ public class BoerseScreen extends Screen {
             BoerseNetz.Eintrag e = l.get(i);
             g.fill(left + 6, y, left + W - 6, y + ZEILE - 2, (i % 2 == 0) ? 0x40FFFFFF : 0x20FFFFFF);
             g.renderItem(e.ware(), left + 9, y + 2);
-            g.drawString(font, font.plainSubstrByWidth(zahl(e.menge()) + "× " + e.ware().getHoverName().getString(), 170), left + 30, y + 2, WEISS, false);
+            String kopf = font.plainSubstrByWidth(zahl(e.menge()) + "× " + e.ware().getHoverName().getString(), 150);
+            g.drawString(font, kopf, left + 30, y + 2, WEISS, false);
+            String lose = "  " + e.lose() + (e.loseGesamt() > 1 ? "/" + e.loseGesamt() : "") + (e.lose() == 1 && e.loseGesamt() == 1 ? " Los" : " Lose");
+            g.drawString(font, lose, left + 30 + font.width(kopf), y + 2, 0xFF8C7A5A, false);
             g.drawString(font, font.plainSubstrByWidth((e.gesuch() ? "zahlt " : "für ") + preise(e), 200), left + 30, y + 11, GRAU, false);
-            String rechts = font.plainSubstrByWidth(e.name() + " · " + e.lose() + (e.loseGesamt() > 1 ? "/" + e.loseGesamt() : "")
-                    + (e.lose() == 1 ? " Los" : " Lose"), 110);
+            String rechts = font.plainSubstrByWidth(e.name(), 110);
             g.drawString(font, rechts, left + W - 86 - font.width(rechts), y + 2, 0xFFC8B48A, false);
             // "Du hast": beim Gesuch die Ware, beim Angebot mit genau einem Preis dessen Gegenstand
             ItemStack brauche = e.gesuch() ? e.ware() : e.preise().size() == 1 && e.preise().get(0).mitItem() ? e.preise().get(0).item() : ItemStack.EMPTY;

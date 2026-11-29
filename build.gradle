@@ -98,6 +98,18 @@ minecraft {
             if (project.hasProperty('quickPlay')) {
                 args '--quickPlayMultiplayer', project.property('quickPlay')
             }
+            // Client-Test der Warenboerse mit Screenshots: -PboerseTest (AE2, GuideME, Mekanism, Create wie auf dem Testserver)
+            if (project.hasProperty('boerseTest')) {
+                property 'crownscore.boerse', '1'
+                property 'mixin.env.remapRefMap', 'true'
+                property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+                args '--mixin.config', 'crownscore.mixins.json', '--username', 'Admin', '--width', '1280', '--height', '720'
+                mods {
+                    crownscoretest {
+                        source sourceSets.selftest
+                    }
+                }
+            }
             // Client-Test des Navis auf Xaero's Karten: -PkartenTest (verbindet sich mit dem Testserver)
             if (project.hasProperty('kartenTest')) {
                 property 'crownscore.navi', '1'
@@ -151,7 +163,7 @@ repositories {
     // Ponder (Create 6) fuer die Ponder-Szene des Create-Boersenanschlusses
     maven { url "https://maven.createmod.net" }
     // Nur fuer -PkartenTest: xaerolib, aus dem Jar der World Map geholt (build/kartentest-libs)
-    if (project.hasProperty('kartenTest')) {
+    if (project.hasProperty('kartenTest') || project.hasProperty('boerseTest')) {
         flatDir { dirs 'build/kartentest-libs' }
     }
     // CurseMaven: Money for Everyone, Waystones, Balm (Versionen aus dem Modpack)
@@ -187,6 +199,18 @@ dependencies {
     compileOnly fg.deobf("maven.modrinth:mekanism:uxe1WQp4") // 10.4.16.80
     compileOnly fg.deobf("maven.modrinth:create:8amzvn9x") // 6.0.8
     compileOnly fg.deobf("net.createmod.ponder:Ponder-Forge-1.20.1:1.0.91") // steckt in Create 6.0.8
+    if (project.hasProperty('boerseTest')) {
+        // dieselben Mods wie auf dem Testserver, sonst passen die Register nicht
+        runtimeOnly fg.deobf("maven.modrinth:open-parties-and-claims:forge-1.20.1-0.33.0")
+        runtimeOnly fg.deobf("curse.maven:money-for-everyone-782426:6494171")
+        runtimeOnly fg.deobf("maven.modrinth:curios:5.14.1+1.20.1")
+        runtimeOnly fg.deobf("maven.modrinth:sophisticated-core:1.20.1-1.5.41.2500")
+        runtimeOnly fg.deobf("maven.modrinth:sophisticated-backpacks:1.20.1-3.26.22.2264")
+        runtimeOnly fg.deobf("maven.modrinth:ae2:QRpVsqDI")
+        runtimeOnly fg.deobf("maven.modrinth:guideme:i7Tp1AHw")
+        runtimeOnly fg.deobf("maven.modrinth:mekanism:uxe1WQp4")
+        runtimeOnly fg.deobf("maven.modrinth:create:8amzvn9x")
+    }
     if (project.hasProperty('kartenTest')) {
         runtimeOnly fg.deobf("maven.modrinth:open-parties-and-claims:forge-1.20.1-0.33.0")
         runtimeOnly fg.deobf("curse.maven:xaeros-world-map-317780:9067273")

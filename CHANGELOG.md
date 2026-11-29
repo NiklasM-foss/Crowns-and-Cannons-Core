@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.11.0
+
+- **Warenbörse:** Spieler und Nationen handeln über eine Oberfläche miteinander. Gehandelt wird über **Börsenanschlüsse**, die man an sein Lager setzt; Rechtsklick öffnet die Börse.
+  - **Angebote:** Ware aus dem eigenen Lager wählen (die Oberfläche zeigt, wie viel man hat), Menge und Lose festlegen und bis zu drei Preise zur Wahl, je Geld, ein Gegenstand oder beides, zum Beispiel „64 Holz für 10 Diamanten oder 200 Geld“. Der Käufer sucht sich einen Preis aus.
+  - **Gesuche:** angeben, was man sucht und was man dafür gibt.
+  - Was man gibt, liegt bis zum Abschluss in Treuhand, damit nichts fehlen kann. Beim Abschluss gehen Ware und Gegenleistung direkt von Lager zu Lager, was nicht passt, landet im Abholfach.
+  - Jeder neue Auftrag wird allen im Chat und im Discord gemeldet, der Ersteller bekommt Bescheid, wenn jemand kauft oder liefert (offline im Postfach).
+  - Staatschef und Beamte handeln mit einem Nationsanschluss aus der Staatskasse. Eine einstellbare Gebühr (Standard 2 %) vom Geld geht an die Staatskasse des Verkäufers.
+- **Börsenanschlüsse** (Kreativ-Reiter „Warenbörse“):
+  - **Börsenanschluss:** Truhen, Fässer, Iron Chests, Storage Drawers, Mekanism-Behälter, aufgestellte Backpacks.
+  - **ME-Börsenanschluss:** das ganze AE2-Netz (braucht Strom und einen Kanal), mit Seite im AE2-Handbuch.
+  - **QIO-Börsenanschluss:** die ganze QIO-Frequenz von Mekanism (eigene oder öffentliche).
+  - **Create-Börsenanschluss:** das Create-Lagernetz über einen eigenen Stock Link, ohne Create Stock Bridge, mit Ponder-Szene.
+  - Die Anschlüsse nutzen die Texturen der jeweiligen Mod. Rezepte passend zur Stufe der Mod.
+- `/boerse` öffnet die Börse ohne Lager. Config `[boerse]`: `aktiv`, `gebuehrProzent`, `maxAuftraege`, `meldungAnAlle`, `discord`.
+- **Wichtig für das Update:** Neue Blöcke und ein neues Netzwerkprotokoll, Clients brauchen 1.11.0.
+
 ## 1.10.0
 
 - **Navi für Schiffe:** `/navi <Stadt>` oder `/navi <x> <z>` berechnet die Seeroute um Küsten und Inseln herum. Auf der World Map geht das Ziel per Rechtsklick: **Navi hierher**.
