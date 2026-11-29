@@ -1,8 +1,81 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "side": "crownscore:block/boersenanschluss_qio",
-    "top": "crownscore:block/boersenanschluss_qio_oben",
-    "bottom": "crownscore:block/boersenanschluss_qio_oben"
-  }
+    "particle": "mekanism:block/qio_drive_array/side",
+    "side": "mekanism:block/qio_drive_array/side",
+    "top": "mekanism:block/qio_drive_array/top",
+    "bottom": "mekanism:block/qio_drive_array/bottom",
+    "symbol": "crownscore:block/boersenanschluss_qio_schild"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#top",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#side",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#side",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        -0.01,
+        -0.01
+      ],
+      "to": [
+        16.01,
+        16.01,
+        16.01
+      ],
+      "faces": {
+        "north": {
+          "texture": "#symbol",
+          "cullface": "north"
+        },
+        "east": {
+          "texture": "#symbol",
+          "cullface": "east"
+        },
+        "south": {
+          "texture": "#symbol",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#symbol",
+          "cullface": "west"
+        }
+      }
+    }
+  ]
 }

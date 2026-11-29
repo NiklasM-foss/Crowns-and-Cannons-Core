@@ -3,5 +3,11 @@
   "block.crownscore.boersenanschluss_me": "ME Exchange Connector",
   "block.crownscore.boersenanschluss_qio": "QIO Exchange Connector",
   "block.crownscore.boersenanschluss_create": "Create Exchange Connector",
-  "itemGroup.crownscore.warenboerse": "Exchange"
+  "itemGroup.crownscore.warenboerse": "Exchange",
+  "crownscore.ponder.boersenanschluss.header": "Trading on the Exchange with your Create storage network",
+  "crownscore.ponder.boersenanschluss.text_1": "A Packager connects one of your inventories to the storage network",
+  "crownscore.ponder.boersenanschluss.text_2": "The Stock Link on top puts it into your logistics network",
+  "crownscore.ponder.boersenanschluss.text_3": "Place the Create Exchange Connector right next to a Stock Link that you placed yourself",
+  "crownscore.ponder.boersenanschluss.text_4": "The exchange trades with the inventories of all your Packagers in this network",
+  "crownscore.ponder.boersenanschluss.text_5": "Right-click the connector to open the exchange: sell from your stock, buy and deliver. Goods move directly, no packages needed"
 }

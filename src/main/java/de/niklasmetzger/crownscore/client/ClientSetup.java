@@ -25,6 +25,14 @@ public final class ClientSetup {
         private ModEvents() {}
 
         @SubscribeEvent
+        public static void onClientSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+            // Ponder-Szene fuer den Create-Boersenanschluss
+            if (net.minecraftforge.fml.ModList.get().isLoaded("create")) {
+                event.enqueueWork(de.niklasmetzger.crownscore.client.ponder.BoersePonder::register);
+            }
+        }
+
+        @SubscribeEvent
         public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
             int n = 0;
             for (String skin : event.getSkins()) {

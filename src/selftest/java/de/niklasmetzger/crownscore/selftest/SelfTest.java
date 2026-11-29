@@ -125,6 +125,9 @@ public class SelfTest {
         })).then(Commands.literal("boerse").executes(ctx -> {
             boerse(ctx.getSource().getServer());
             return 1;
+        })).then(Commands.literal("boerselager").executes(ctx -> {
+            boerselager(ctx.getSource().getServer());
+            return 1;
         })));
     }
 
@@ -1019,6 +1022,153 @@ public class SelfTest {
             CrownsData.get(server).nations.remove(nkA);
             CrownsData.get(server).nations.remove(nkB);
             LOG.info("[CCTEST] Boerse fertig");
+        });
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState zustand(String id) {
+        var b = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(net.minecraft.resources.ResourceLocation.tryParse(id));
+        return b == null ? null : b.defaultBlockState();
+    }
+
+    private static net.minecraft.world.item.ItemStack ding(String id, int n) {
+        var i = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(net.minecraft.resources.ResourceLocation.tryParse(id));
+        return i == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(i, n);
+    }
+
+    /** Prueft ein Lager einer Mod ueber den Anschluss: Bestand, Einlagern, Entnehmen. */
+    private void lagerPruefen(String was, BlockPos ank, boolean leerStart) {
+        var be = lvl.getBlockEntity(ank);
+        if (!(be instanceof de.niklasmetzger.crownscore.boerse.AnschlussBlockEntity a1)) {
+            check(was + ": Anschluss steht", false, String.valueOf(be));
+            return;
+        }
+        var l = a1.lager();
+        check(was + ": Lager bereit", l != null && l.bereit(), l == null ? "null" : l.beschreibung());
+        if (l == null || !l.bereit()) return;
+        var eisen = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
+        long vorher = l.menge(eisen);
+        long rest = l.einlagern(eisen, 100, false);
+        check(was + ": 100 Eisen eingelagert", rest == 0, "Rest " + rest);
+        check(was + ": Bestand +100", l.menge(eisen) == vorher + 100, l.menge(eisen) + " statt " + (vorher + 100));
+        check(was + ": Simulation zaehlt 100", l.entnehmen(eisen, 100, true) == 100, String.valueOf(l.entnehmen(eisen, 100, true)));
+        long raus = l.entnehmen(eisen, 30, false);
+        check(was + ": 30 entnommen", raus == 30 && l.menge(eisen) == vorher + 70, raus + " / Bestand " + l.menge(eisen));
+        check(was + ": im Bestand gelistet", l.bestand().stream().anyMatch(p -> p.proto.is(net.minecraft.world.item.Items.IRON_INGOT)), l.bestand().size() + " Posten");
+        l.entnehmen(eisen, vorher + 70, false);
+    }
+
+    private void boerselager(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Boersenlager");
+        if (a == null) a = FakePlayerFactory.get(lvl, new GameProfile(A_ID, "TestAlpha"));
+        BlockPos sp = lvl.getSharedSpawnPos();
+        BlockPos o = new BlockPos(sp.getX() + 80, lvl.getMaxBuildHeight() - 40, sp.getZ() + 80);
+        java.util.List<BlockPos> gesetzt = new java.util.ArrayList<>();
+        java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.state.BlockState> setze = (p, st) -> {
+            lvl.setBlock(p, st, 3);
+            gesetzt.add(p);
+        };
+        java.util.function.Consumer<BlockPos> besitz = p -> {
+            if (lvl.getBlockEntity(p) instanceof de.niklasmetzger.crownscore.boerse.AnschlussBlockEntity x) {
+                x.besitzer = A_ID;
+                x.besitzerName = "TestAlpha";
+            }
+        };
+        step("Aufbau", () -> {
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) lvl.setChunkForced((o.getX() >> 4) + dx, (o.getZ() >> 4) + dz, true);
+            // ME: Anschluss, Kreativ-Energiezelle, Laufwerk mit 1k-Zelle
+            if (net.minecraftforge.fml.ModList.get().isLoaded("ae2")) {
+                BlockPos m = o;
+                setze.accept(m, de.niklasmetzger.crownscore.boerse.BoerseMe.BLOCK.get().defaultBlockState());
+                besitz.accept(m);
+                setze.accept(m.east(), zustand("ae2:creative_energy_cell"));
+                setze.accept(m.west(), zustand("ae2:drive"));
+                if (lvl.getBlockEntity(m.west()) instanceof appeng.blockentity.storage.DriveBlockEntity dr) {
+                    dr.getInternalInventory().setItemDirect(0, ding("ae2:item_storage_cell_1k", 1));
+                }
+            }
+            // QIO: Anschluss neben einem Drive Array mit Laufwerk und privater Frequenz von TestAlpha
+            if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism")) {
+                BlockPos q = o.south(6);
+                setze.accept(q, de.niklasmetzger.crownscore.boerse.BoerseQio.BLOCK.get().defaultBlockState());
+                besitz.accept(q);
+                setze.accept(q.west(), zustand("mekanism:qio_drive_array"));
+                if (lvl.getBlockEntity(q.west()) instanceof mekanism.common.tile.base.TileEntityMekanism t) {
+                    t.getFrequencyComponent().setFrequencyFromData(mekanism.common.lib.frequency.FrequencyType.QIO,
+                            new mekanism.common.lib.frequency.Frequency.FrequencyIdentity("Boersetest", false), A_ID);
+                    var slots = t.getInventorySlots(null);
+                    if (!slots.isEmpty()) slots.get(0).setStack(ding("mekanism:qio_drive_base", 1));
+                    LOG.info("[CCTEST] QIO: {} Slots im Drive Array", slots.size());
+                }
+                // zweiter Anschluss, der jemand anderem gehoert: darf die private Frequenz nicht nutzen
+                setze.accept(q.east().east(), zustand("mekanism:qio_drive_array"));
+                if (lvl.getBlockEntity(q.east().east()) instanceof mekanism.common.tile.base.TileEntityMekanism t) {
+                    t.getFrequencyComponent().setFrequencyFromData(mekanism.common.lib.frequency.FrequencyType.QIO,
+                            new mekanism.common.lib.frequency.Frequency.FrequencyIdentity("Boersetest", false), A_ID);
+                }
+                setze.accept(q.east().east().east(), de.niklasmetzger.crownscore.boerse.BoerseQio.BLOCK.get().defaultBlockState());
+                if (lvl.getBlockEntity(q.east().east().east()) instanceof de.niklasmetzger.crownscore.boerse.AnschlussBlockEntity x) {
+                    x.besitzer = B_ID;
+                    x.besitzerName = "TestBeta";
+                }
+            }
+            // Create: Truhe <- Packager (Osten) mit Stock Link oben, Anschluss daneben
+            if (net.minecraftforge.fml.ModList.get().isLoaded("create")) {
+                BlockPos c = o.south(12);
+                setze.accept(c.west(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+                var pk = zustand("create:packager");
+                if (pk != null) {
+                    pk = pk.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.EAST);
+                    setze.accept(c, pk);
+                }
+                var sl = zustand("create:stock_link");
+                if (sl != null && sl.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.ATTACH_FACE)) {
+                    sl = sl.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.ATTACH_FACE,
+                            net.minecraft.world.level.block.state.properties.AttachFace.FLOOR);
+                }
+                setze.accept(c.above(), sl);
+                setze.accept(c.above().east(), de.niklasmetzger.crownscore.boerse.BoerseCreate.BLOCK.get().defaultBlockState());
+                besitz.accept(c.above().east());
+            }
+        });
+        stepWait(40, "Create-Netz verbinden", () -> {
+            if (!net.minecraftforge.fml.ModList.get().isLoaded("create")) return;
+            BlockPos c = o.south(12);
+            if (lvl.getBlockEntity(c.above()) instanceof com.simibubi.create.content.logistics.packagerLink.PackagerLinkBlockEntity link) {
+                link.placedBy = A_ID;
+                var b = com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour.get(link,
+                        com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour.TYPE);
+                if (b != null) {
+                    b.freqId = UUID.nameUUIDFromBytes("boersetest".getBytes());
+                    com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour.keepAlive(b);
+                }
+                check("Create: Stock Link mit Netz", b != null, "");
+            } else {
+                check("Create: Stock Link steht", false, String.valueOf(lvl.getBlockEntity(c.above())));
+            }
+        });
+        stepWait(120, "Netze hochfahren lassen", () -> LOG.info("[CCTEST] warte auf ME-Kanaele und Create-Packager"));
+        if (net.minecraftforge.fml.ModList.get().isLoaded("ae2")) step("ME-Lager", () -> lagerPruefen("ME", o, true));
+        if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism")) step("QIO-Lager", () -> {
+            lagerPruefen("QIO", o.south(6), true);
+            var fremd = lvl.getBlockEntity(o.south(6).east().east().east());
+            if (fremd instanceof de.niklasmetzger.crownscore.boerse.AnschlussBlockEntity x) {
+                var l = x.lager();
+                check("QIO: fremde private Frequenz gesperrt", l != null && !l.bereit() && l.beschreibung().contains("jemand anderem"), l == null ? "null" : l.beschreibung());
+            }
+        });
+        if (net.minecraftforge.fml.ModList.get().isLoaded("create")) step("Create-Lager", () -> lagerPruefen("Create", o.south(12).above().east(), true));
+        step("Aufraeumen", () -> {
+            java.util.Collections.reverse(gesetzt);
+            for (BlockPos p : gesetzt) {
+                if (lvl.getBlockEntity(p) instanceof net.minecraft.world.Container c) c.clearContent();
+                lvl.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) lvl.setChunkForced((o.getX() >> 4) + dx, (o.getZ() >> 4) + dz, false);
+            LOG.info("[CCTEST] Boersenlager fertig");
         });
     }
 

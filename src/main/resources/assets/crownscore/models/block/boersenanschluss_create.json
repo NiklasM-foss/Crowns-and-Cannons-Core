@@ -1,8 +1,81 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "side": "crownscore:block/boersenanschluss_create",
-    "top": "crownscore:block/boersenanschluss_create_oben",
-    "bottom": "crownscore:block/boersenanschluss_create_oben"
-  }
+    "particle": "create:block/brass_casing",
+    "side": "create:block/brass_casing",
+    "top": "create:block/brass_casing",
+    "bottom": "create:block/brass_casing",
+    "symbol": "crownscore:block/boersenanschluss_create_schild"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#top",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#side",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#side",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        -0.01,
+        -0.01
+      ],
+      "to": [
+        16.01,
+        16.01,
+        16.01
+      ],
+      "faces": {
+        "north": {
+          "texture": "#symbol",
+          "cullface": "north"
+        },
+        "east": {
+          "texture": "#symbol",
+          "cullface": "east"
+        },
+        "south": {
+          "texture": "#symbol",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#symbol",
+          "cullface": "west"
+        }
+      }
+    }
+  ]
 }

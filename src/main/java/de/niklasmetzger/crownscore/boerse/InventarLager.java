@@ -21,15 +21,15 @@ import java.util.Set;
  * Mekanism-Behaelter, aufgestellte Backpacks). Eine Doppeltruhe zaehlt nur einmal, andere Anschluesse gar nicht.
  */
 public class InventarLager implements Lager {
-    private final ServerLevel level;
-    private final BlockPos pos;
+    protected final ServerLevel level;
+    protected final BlockPos pos;
 
     public InventarLager(ServerLevel level, BlockPos pos) {
         this.level = level;
         this.pos = pos;
     }
 
-    List<IItemHandler> handler() {
+    protected List<IItemHandler> handler() {
         List<IItemHandler> l = new ArrayList<>();
         Set<BlockPos> gesehen = new HashSet<>();
         for (Direction d : Direction.values()) {

@@ -1,86 +1,62 @@
-"""Zeichnet die 16x16-Texturen der Boersen-Anschluesse (Seite und Oberseite je Variante).
-Aufruf: python tools/boerse_texturen.py  ->  src/main/resources/assets/crownscore/textures/block/"""
+"""Zeichnet die Schilder der Boersen-Anschluesse und schreibt die Blockmodelle.
+
+Die Anschluesse nutzen die Texturen der jeweiligen Mod als Grundblock (Fass, AE2-Interface, QIO Drive Array,
+Create-Messinggehaeuse). Sie werden zur Laufzeit aus der Mod geladen, hier wird nichts kopiert. Darueber liegt ein
+kleines Schild mit Waage und Smaragd (16x16, durchsichtig), in der Farbe der Mod.
+Aufruf: python tools/boerse_texturen.py"""
+import json
 import os
+import time
 from PIL import Image
 
-ZIEL = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'crownscore', 'textures', 'block')
+R = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'crownscore')
+TEX = os.path.join(R, 'textures', 'block')
+MOD = os.path.join(R, 'models', 'block')
 
-# Variante: (Rahmen hell, Rahmen dunkel, Flaeche, Akzent)
+# Name: (Grund Seite, Grund oben, Grund unten, Schild-Rahmen, Schild-Flaeche, Waage)
 VARIANTEN = {
-    'boersenanschluss': ((0x9C, 0x74, 0x44), (0x5E, 0x42, 0x22), (0x3A, 0x2A, 0x18), (0xE8, 0xC2, 0x67)),       # Holz, Gold
-    'boersenanschluss_me': ((0x8C, 0x8C, 0x96), (0x4A, 0x4A, 0x54), (0x22, 0x20, 0x2C), (0xB0, 0x7C, 0xFF)),    # AE2: Grau, Fluix-Lila
-    'boersenanschluss_qio': ((0x7E, 0x88, 0x8C), (0x3C, 0x44, 0x48), (0x1C, 0x24, 0x28), (0x4C, 0xE0, 0xD2)),   # Mekanism: Stahl, Tuerkis
-    'boersenanschluss_create': ((0xA8, 0xAA, 0x9E), (0x5C, 0x5E, 0x56), (0x3A, 0x3C, 0x36), (0xE0, 0x9C, 0x3C)), # Create: Andesit, Messing
+    'boersenanschluss': ('minecraft:block/barrel_side', 'minecraft:block/barrel_top', 'minecraft:block/barrel_bottom',
+                         (0x5E, 0x42, 0x22), (0x2A, 0x1E, 0x10), (0xE8, 0xC2, 0x67)),
+    'boersenanschluss_me': ('ae2:block/interface', 'ae2:block/interface', 'ae2:block/interface',
+                            (0x4A, 0x4A, 0x54), (0x16, 0x14, 0x1E), (0xB0, 0x7C, 0xFF)),
+    'boersenanschluss_qio': ('mekanism:block/qio_drive_array/side', 'mekanism:block/qio_drive_array/top', 'mekanism:block/qio_drive_array/bottom',
+                             (0x3C, 0x44, 0x48), (0x10, 0x18, 0x1C), (0x4C, 0xE0, 0xD2)),
+    'boersenanschluss_create': ('create:block/brass_casing', 'create:block/brass_casing', 'create:block/brass_casing',
+                                (0x5A, 0x3E, 0x1C), (0x2C, 0x22, 0x18), (0xF0, 0xC8, 0x6E)),
 }
 SMARAGD, SMARAGD_HELL = (0x17, 0xB8, 0x5C), (0x7C, 0xF2, 0xA8)
 
 
-def seite(rh, rd, fl, ak):
-    img = Image.new('RGB', (16, 16), fl)
+def schild(rahmen, flaeche, waage):
+    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
     px = img.load()
-    for i in range(16):
-        for j in range(16):
-            rand = i in (0, 15) or j in (0, 15)
-            innen = i in (1, 14) or j in (1, 14)
-            if rand:
-                px[i, j] = rd
-            elif innen:
-                px[i, j] = rh if (i + j) % 5 else rd
-    # Waage: Balken, Saeule, zwei Schalen
-    for x in range(4, 12):
-        px[x, 5] = ak
-    for y in range(4, 12):
-        px[7, y] = ak
-        px[8, y] = ak
+    for x in range(3, 13):
+        for y in range(3, 13):
+            px[x, y] = rahmen + (255,) if x in (3, 12) or y in (3, 12) else flaeche + (255,)
+    w = waage + (255,)
+    for x in range(5, 11):
+        px[x, 6] = w
+    for y in range(6, 11):
+        px[7, y] = w
+        px[8, y] = w
     for x in range(6, 10):
-        px[x, 12] = ak
-    for x in (3, 4, 5):
-        px[x, 9] = ak
-    for x in (10, 11, 12):
-        px[x, 9] = ak
-    px[4, 6] = px[4, 7] = px[4, 8] = ak
-    px[11, 6] = px[11, 7] = px[11, 8] = ak
-    # Smaragd oben auf der Saeule
-    px[7, 3] = SMARAGD_HELL
-    px[8, 3] = SMARAGD
-    px[7, 4] = SMARAGD
-    px[8, 4] = SMARAGD
-    return img
-
-
-def oben(rh, rd, fl, ak):
-    img = Image.new('RGB', (16, 16), fl)
-    px = img.load()
-    for i in range(16):
-        for j in range(16):
-            if i in (0, 15) or j in (0, 15):
-                px[i, j] = rd
-            elif i in (1, 14) or j in (1, 14):
-                px[i, j] = rh
-    # Raute aus Smaragd in Akzent-Fassung
-    for i in range(16):
-        for j in range(16):
-            d = abs(i - 7.5) + abs(j - 7.5)
-            if d <= 2.5:
-                px[i, j] = SMARAGD_HELL if d <= 1 else SMARAGD
-            elif d <= 3.6:
-                px[i, j] = ak
-    return img
-
-
-def zahnrad(img, ak):
-    """Create: Zahnrad in den Ecken statt der Holzmaserung, damit es nicht wie der allgemeine Anschluss aussieht."""
-    px = img.load()
-    for cx, cy in ((3, 3), (12, 3), (3, 12), (12, 12)):
-        for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0), (0, 0)):
-            px[cx + dx, cy + dy] = ak
+        px[x, 11] = w
+    for x in (4, 5, 6):
+        px[x, 9] = w
+    for x in (9, 10, 11):
+        px[x, 9] = w
+    px[5, 7] = px[5, 8] = w
+    px[10, 7] = px[10, 8] = w
+    px[7, 4] = SMARAGD_HELL + (255,)
+    px[8, 4] = SMARAGD + (255,)
+    px[7, 5] = SMARAGD + (255,)
+    px[8, 5] = SMARAGD + (255,)
     return img
 
 
 def speichern(img, pfad):
     """Unter Windows sperrt der Virenscanner frisch geschriebene Dateien manchmal kurz: ueber eine Zwischendatei, mit Wiederholung."""
-    import time
-    for versuch in range(10):
+    for _ in range(10):
         try:
             tmp = pfad + '.tmp'
             img.save(tmp, format='PNG')
@@ -91,15 +67,30 @@ def speichern(img, pfad):
     raise OSError('nicht gespeichert: ' + pfad)
 
 
-os.makedirs(ZIEL, exist_ok=True)
-for name, farben in VARIANTEN.items():
-    s = seite(*farben)
-    if name.endswith('create'):
-        # Andesit-Gehaeuse: Schrauben in den Ecken des Rahmens
-        px = s.load()
-        for c in ((1, 1), (14, 1), (1, 14), (14, 14)):
-            px[c] = farben[3]
-        s = zahnrad(s, (0x8A, 0x60, 0x2A))
-    speichern(s, os.path.join(ZIEL, name + '.png'))
-    speichern(oben(*farben), os.path.join(ZIEL, name + '_oben.png'))
+def modell(name, seite, oben, unten):
+    s = 'crownscore:block/' + name + '_schild'
+    seiten = {d: {'texture': '#symbol', 'cullface': d} for d in ('north', 'east', 'south', 'west')}
+    return {
+        'parent': 'minecraft:block/block',
+        'render_type': 'minecraft:cutout',
+        'textures': {'particle': seite, 'side': seite, 'top': oben, 'bottom': unten, 'symbol': s},
+        'elements': [
+            {'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {
+                'down': {'texture': '#bottom', 'cullface': 'down'}, 'up': {'texture': '#top', 'cullface': 'up'},
+                'north': {'texture': '#side', 'cullface': 'north'}, 'south': {'texture': '#side', 'cullface': 'south'},
+                'west': {'texture': '#side', 'cullface': 'west'}, 'east': {'texture': '#side', 'cullface': 'east'}}},
+            {'from': [-0.01, -0.01, -0.01], 'to': [16.01, 16.01, 16.01], 'faces': seiten},
+        ],
+    }
+
+
+os.makedirs(TEX, exist_ok=True)
+os.makedirs(MOD, exist_ok=True)
+for alt in os.listdir(TEX):
+    if alt.startswith('boersenanschluss') and not alt.endswith('_schild.png'):
+        os.remove(os.path.join(TEX, alt))
+for name, (seite, oben, unten, rahmen, flaeche, waage) in VARIANTEN.items():
+    speichern(schild(rahmen, flaeche, waage), os.path.join(TEX, name + '_schild.png'))
+    with open(os.path.join(MOD, name + '.json'), 'w', encoding='utf-8') as f:
+        json.dump(modell(name, seite, oben, unten), f, indent=2)
     print('geschrieben:', name)
