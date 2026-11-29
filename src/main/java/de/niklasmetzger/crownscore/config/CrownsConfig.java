@@ -85,6 +85,10 @@ public final class CrownsConfig {
     public static final ForgeConfigSpec.DoubleValue KARTE_BLOECKE_PRO_GRAD;
     public static final ForgeConfigSpec.IntValue KARTE_CHUNKS_PRO_TICK;
 
+    public static final ForgeConfigSpec.BooleanValue TABELLE_AKTIV;
+    public static final ForgeConfigSpec.IntValue TABELLE_INTERVALL;
+    public static final ForgeConfigSpec.IntValue TABELLE_WOCHEN;
+
     public static final ForgeConfigSpec.BooleanValue NAVI_AKTIV;
     public static final ForgeConfigSpec.DoubleValue NAVI_GESCHWINDIGKEIT;
 
@@ -280,6 +284,13 @@ public final class CrownsConfig {
         KARTE_BLOECKE_PRO_GRAD = b.comment("Bloecke pro Laengengrad. 49152 Bloecke Kartenbreite / 360 = 136.5333")
                 .defineInRange("bloeckeProGrad", 49152.0 / 360.0, 1.0, 100000.0);
         KARTE_CHUNKS_PRO_TICK = b.comment("So viele Chunks prueft die Grenzanzeige fuer die Minimap pro Tick").defineInRange("chunksProTick", 6144, 256, 200000);
+        b.pop();
+
+        b.comment("Spielzeit live in eine Google-Tabelle (Apps Script aus tools/google-tabelle/, Adresse und Schluessel in config/crownscore-geheim.toml)")
+                .push("tabelle");
+        TABELLE_AKTIV = b.comment("Tabelle fuellen").define("aktiv", false);
+        TABELLE_INTERVALL = b.comment("Alle so viele Minuten senden (Login und Logout sofort)").defineInRange("intervallMinuten", 5, 1, 60);
+        TABELLE_WOCHEN = b.comment("So viele Wochen stehen auf dem Blatt eines Spielers").defineInRange("wochen", 52, 1, 520);
         b.pop();
 
         b.comment("Navi fuer Schiffe: /navi und Rechtsklick auf der World Map, Seeroute aus der Weltkarte").push("navi");

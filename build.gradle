@@ -176,6 +176,10 @@ dependencies {
     // Xaero's World Map und Minimap nur zum Kompilieren der Kartenflaggen (client/xaero), werden nicht mitgeliefert
     compileOnly fg.deobf("curse.maven:xaeros-world-map-317780:9067273")
     compileOnly fg.deobf("curse.maven:xaeros-minimap-263420:9067172")
+    // Inventare fuer /cccore admin invsee: Curios-Slots und Sophisticated Backpacks (Versionen aus dem Modpack)
+    compileOnly fg.deobf("maven.modrinth:curios:5.14.1+1.20.1")
+    compileOnly fg.deobf("maven.modrinth:sophisticated-core:1.20.1-1.5.41.2500")
+    compileOnly fg.deobf("maven.modrinth:sophisticated-backpacks:1.20.1-3.26.22.2264")
     if (project.hasProperty('kartenTest')) {
         runtimeOnly fg.deobf("maven.modrinth:open-parties-and-claims:forge-1.20.1-0.33.0")
         runtimeOnly fg.deobf("curse.maven:xaeros-world-map-317780:9067273")

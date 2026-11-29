@@ -51,6 +51,18 @@ public final class CcCoreCommand {
                                     return SharedSuggestionProvider.suggest(out, b);
                                 })
                                 .executes(ctx -> list(ctx, StringArgumentType.getString(ctx, "filter")))))
+                .then(Commands.literal("tabelle")
+                        .requires(s -> Perms.allowed(s, "crownscore.cccore.tabelle", Role.ADMIN))
+                        .executes(ctx -> {
+                            Msg.info(ctx.getSource(), "Google-Tabelle: " + de.niklasmetzger.crownscore.activity.TabelleService.status());
+                            return 1;
+                        })
+                        .then(Commands.literal("senden").executes(ctx -> {
+                            String f = de.niklasmetzger.crownscore.activity.TabelleService.allesSenden(ctx.getSource().getServer());
+                            if (f != null) Msg.err(ctx.getSource(), f);
+                            else Msg.ok(ctx.getSource(), "Alle Spieler werden an die Tabelle geschickt. /cccore tabelle zeigt, ob es geklappt hat.");
+                            return f == null ? 1 : 0;
+                        })))
                 .then(de.niklasmetzger.crownscore.log.LogCommand.build())
                 .then(de.niklasmetzger.crownscore.perms.PermsCommand.build()));
     }

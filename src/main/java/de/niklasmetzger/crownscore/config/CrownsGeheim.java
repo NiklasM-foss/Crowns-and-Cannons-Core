@@ -20,6 +20,8 @@ public final class CrownsGeheim {
     public static final ForgeConfigSpec.ConfigValue<String> WEBHOOK_ANTRAEGE;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_TOKEN;
     public static final ForgeConfigSpec.ConfigValue<String> ANTRAG_SCHLUESSEL;
+    public static final ForgeConfigSpec.ConfigValue<String> TABELLE_URL;
+    public static final ForgeConfigSpec.ConfigValue<String> TABELLE_SCHLUESSEL;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -33,6 +35,8 @@ public final class CrownsGeheim {
         WEBHOOK_ANTRAEGE = b.comment("Webhook: Antraege an die Admins (Stadtgruendungen). Leer = News-Webhook").define("webhookAntraege", "");
         ANTRAG_SCHLUESSEL = b.comment("Gemeinsamer Schluessel mit dem Antrags-Dienst (ANTRAEGE_SCHLUESSEL in editor/.env). Leer = nur im Spiel entscheiden")
                 .define("antragSchluessel", "");
+        TABELLE_URL = b.comment("Google-Tabelle: Adresse der Web-App des Apps Scripts (endet auf /exec)").define("tabelleUrl", "");
+        TABELLE_SCHLUESSEL = b.comment("Google-Tabelle: derselbe Wert wie SCHLUESSEL im Apps Script").define("tabelleSchluessel", "");
         b.pop();
         SPEC = b.build();
     }

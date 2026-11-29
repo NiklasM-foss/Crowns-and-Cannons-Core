@@ -116,6 +116,12 @@ public class SelfTest {
         })).then(Commands.literal("navi").executes(ctx -> {
             navi(ctx.getSource().getServer());
             return 1;
+        })).then(Commands.literal("inventar").executes(ctx -> {
+            inventar(ctx.getSource().getServer());
+            return 1;
+        })).then(Commands.literal("tabelle").executes(ctx -> {
+            tabelle(ctx.getSource().getServer());
+            return 1;
         })));
     }
 
@@ -597,6 +603,257 @@ public class SelfTest {
 
     /** Staedte: Antrag, Bestaetigung, Villager-Haendler mit Grenze und Preis, Eroberung einer Stadt und damit des Landes. */
     /** Discord-Bot ohne Verbindung: Befehlsliste, Verknuepfen, Speichern, Kartenbild. */
+    private static final UUID OFF_ID = UUID.fromString("00000000-0000-0000-0000-0000000000f1");
+
+    private static boolean deko(net.minecraft.world.item.ItemStack st) {
+        return st.hasTag() && st.getTag().getBoolean("crownscoreDeko");
+    }
+
+    private void inventar(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Inventar");
+        if (b == null) b = FakePlayerFactory.get(lvl, new GameProfile(B_ID, "TestBeta"));
+        java.io.File datei = srv.getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR).resolve(OFF_ID + ".dat").toFile();
+        boolean sb = net.minecraftforge.fml.ModList.get().isLoaded("sophisticatedbackpacks");
+        step("Offline-Spieler anlegen", () -> {
+            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+            net.minecraft.nbt.ListTag inv = new net.minecraft.nbt.ListTag();
+            java.util.function.BiConsumer<Integer, net.minecraft.world.item.ItemStack> leg = (slot, st) -> {
+                net.minecraft.nbt.CompoundTag c = new net.minecraft.nbt.CompoundTag();
+                c.putByte("Slot", (byte) (int) slot);
+                st.save(c);
+                inv.add(c);
+            };
+            leg.accept(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 5));
+            leg.accept(103, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HELMET));
+            leg.accept(150, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+            if (sb) {
+                var item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(net.minecraft.resources.ResourceLocation.tryParse("sophisticatedbackpacks:backpack"));
+                net.minecraft.world.item.ItemStack bp = new net.minecraft.world.item.ItemStack(item);
+                var h = bp.getCapability(net.p3pp3rf1y.sophisticatedbackpacks.api.CapabilityBackpackWrapper.getCapabilityInstance())
+                        .map(w -> w.getInventoryHandler()).orElse(null);
+                check("Inventar: Backpack hat Inhalt", h != null && h.getSlots() > 0, h == null ? "kein Handler" : h.getSlots() + " Slots");
+                if (h != null) h.setStackInSlot(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE, 9));
+                leg.accept(9, bp);
+            }
+            tag.put("Inventory", inv);
+            net.minecraft.nbt.ListTag ender = new net.minecraft.nbt.ListTag();
+            net.minecraft.nbt.CompoundTag e = new net.minecraft.nbt.CompoundTag();
+            e.putByte("Slot", (byte) 3);
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 7).save(e);
+            ender.add(e);
+            tag.put("EnderItems", ender);
+            tag.putString("crownscoreTest", "bleibt");
+            try {
+                net.minecraft.nbt.NbtIo.writeCompressed(tag, datei);
+            } catch (Exception ex) {
+                check("Inventar: Datei schreiben", false, ex.toString());
+            }
+            CrownsData d = CrownsData.get(server);
+            var r = d.activity.computeIfAbsent(OFF_ID, k -> new de.niklasmetzger.crownscore.data.ActivityRecord());
+            r.name = "TestOffline";
+        });
+        step("invsee offline", () -> {
+            try {
+                de.niklasmetzger.crownscore.log.InvSee.invsee(b.createCommandSourceStack(), "TestOffline");
+            } catch (Exception ex) {
+                check("Inventar: invsee", false, ex.toString());
+                return;
+            }
+            var m = b.containerMenu;
+            check("Inventar: Ansicht offen (6 Reihen)", m instanceof net.minecraft.world.inventory.ChestMenu cm && cm.getRowCount() == 6, m.getClass().getSimpleName());
+            check("Inventar: Schnellleiste 1 = 5 Diamanten", m.getSlot(27).getItem().is(net.minecraft.world.item.Items.DIAMOND) && m.getSlot(27).getItem().getCount() == 5, m.getSlot(27).getItem().toString());
+            check("Inventar: Helm", m.getSlot(36).getItem().is(net.minecraft.world.item.Items.DIAMOND_HELMET), m.getSlot(36).getItem().toString());
+            check("Inventar: Nebenhand = Schild", m.getSlot(41).getItem().is(net.minecraft.world.item.Items.SHIELD), m.getSlot(41).getItem().toString());
+            check("Inventar: Feld 40 ist Deko", deko(m.getSlot(40).getItem()), m.getSlot(40).getItem().toString());
+            m.clicked(40, 0, net.minecraft.world.inventory.ClickType.PICKUP, b);
+            check("Inventar: Deko laesst sich nicht nehmen", m.getCarried().isEmpty(), m.getCarried().toString());
+            m.clicked(40, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, b);
+            check("Inventar: Deko nicht per Shift-Klick", !b.getInventory().hasAnyMatching(SelfTest::deko), "");
+            m.clicked(36, 0, net.minecraft.world.inventory.ClickType.PICKUP, b);
+            check("Inventar: Helm aufnehmen", m.getCarried().is(net.minecraft.world.item.Items.DIAMOND_HELMET), m.getCarried().toString());
+            m.clicked(36, 0, net.minecraft.world.inventory.ClickType.PICKUP, b);
+            m.getSlot(27).set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT, 3));
+            b.closeContainer();
+            try {
+                var t = net.minecraft.nbt.NbtIo.readCompressed(datei);
+                boolean gold = false, helm = false;
+                for (var x : t.getList("Inventory", 10)) {
+                    var c = (net.minecraft.nbt.CompoundTag) x;
+                    var st = net.minecraft.world.item.ItemStack.of(c);
+                    if (c.getByte("Slot") == 0 && st.is(net.minecraft.world.item.Items.GOLD_INGOT) && st.getCount() == 3) gold = true;
+                    if ((c.getByte("Slot") & 255) == 103 && st.is(net.minecraft.world.item.Items.DIAMOND_HELMET)) helm = true;
+                }
+                check("Inventar: Aenderung offline gespeichert", gold, t.getList("Inventory", 10).toString());
+                check("Inventar: Helm wieder an seinem Platz", helm, "");
+                check("Inventar: andere Daten der Datei bleiben", "bleibt".equals(t.getString("crownscoreTest")), "");
+            } catch (Exception ex) {
+                check("Inventar: Datei lesen", false, ex.toString());
+            }
+        });
+        step("endersee offline", () -> {
+            try {
+                de.niklasmetzger.crownscore.log.InvSee.endersee(b.createCommandSourceStack(), "TestOffline");
+            } catch (Exception ex) {
+                check("Inventar: endersee", false, ex.toString());
+                return;
+            }
+            var m = b.containerMenu;
+            check("Inventar: Endertruhe 3 Reihen", m instanceof net.minecraft.world.inventory.ChestMenu cm && cm.getRowCount() == 3, "");
+            check("Inventar: Endertruhe Feld 4 = 7 Smaragde", m.getSlot(3).getItem().is(net.minecraft.world.item.Items.EMERALD) && m.getSlot(3).getItem().getCount() == 7, m.getSlot(3).getItem().toString());
+            b.closeContainer();
+        });
+        step("Seiten", () -> {
+            net.minecraft.world.item.ItemStack[] arr = new net.minecraft.world.item.ItemStack[100];
+            java.util.Arrays.fill(arr, net.minecraft.world.item.ItemStack.EMPTY);
+            arr[50] = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE, 64 * 4); // wie Stapel-Upgrade
+            de.niklasmetzger.crownscore.log.InvSee.Quelle q = new de.niklasmetzger.crownscore.log.InvSee.Quelle() {
+                public int groesse() {
+                    return arr.length;
+                }
+
+                public net.minecraft.world.item.ItemStack get(int i) {
+                    return arr[i];
+                }
+
+                public void set(int i, net.minecraft.world.item.ItemStack st) {
+                    arr[i] = st;
+                }
+
+                public boolean gueltig() {
+                    return true;
+                }
+            };
+            de.niklasmetzger.crownscore.log.InvSee.seiten(b, new de.niklasmetzger.crownscore.log.InvSee.Ziel(OFF_ID, "TestOffline", null), q, "Test");
+            var m = b.containerMenu;
+            check("Inventar: Seite 1 zeigt Feld 50 nicht", m.getSlot(5).getItem().isEmpty(), m.getSlot(5).getItem().toString());
+            m.clicked(53, 0, net.minecraft.world.inventory.ClickType.PICKUP, b);
+            check("Inventar: Seite 2 zeigt Feld 50 an Stelle 5", m.getSlot(5).getItem().is(net.minecraft.world.item.Items.STONE), m.getSlot(5).getItem().toString());
+            m.clicked(5, 0, net.minecraft.world.inventory.ClickType.PICKUP, b);
+            check("Inventar: aus Uebergroesse hoechstens 64 nehmen", m.getCarried().getCount() == 64 && arr[50].getCount() == 192,
+                    m.getCarried().getCount() + " / Rest " + arr[50].getCount());
+            m.clicked(5, 0, net.minecraft.world.inventory.ClickType.PICKUP, b);
+            check("Inventar: kein Tausch mit uebergrossem Stapel", arr[50].getCount() == 192 && m.getCarried().getCount() == 64, arr[50].getCount() + " / Hand " + m.getCarried());
+            m.clicked(6, 0, net.minecraft.world.inventory.ClickType.PICKUP, b);
+            check("Inventar: in leeres Feld abgelegt", arr[51].getCount() == 64 && m.getCarried().isEmpty(), arr[51] + " / Hand " + m.getCarried());
+            m.clicked(45, 0, net.minecraft.world.inventory.ClickType.PICKUP, b);
+            check("Inventar: zurueck auf Seite 1", m.getSlot(5).getItem().isEmpty(), "");
+            b.closeContainer();
+        });
+        if (sb) step("backpacksee offline", () -> {
+            try {
+                de.niklasmetzger.crownscore.log.InvSee.backpacksee(b.createCommandSourceStack(), "TestOffline", 1);
+            } catch (Exception ex) {
+                check("Inventar: backpacksee", false, ex.toString());
+                return;
+            }
+            var m = b.containerMenu;
+            check("Inventar: Backpack Feld 3 = 9 Aepfel", m.getSlot(2).getItem().is(net.minecraft.world.item.Items.APPLE) && m.getSlot(2).getItem().getCount() == 9, m.getSlot(2).getItem().toString());
+            m.getSlot(2).set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 4));
+            b.closeContainer();
+            try {
+                de.niklasmetzger.crownscore.log.InvSee.backpacksee(b.createCommandSourceStack(), "TestOffline", 1);
+                check("Inventar: Backpack-Aenderung bleibt (Weltdaten)", b.containerMenu.getSlot(2).getItem().is(net.minecraft.world.item.Items.BREAD), b.containerMenu.getSlot(2).getItem().toString());
+                b.closeContainer();
+            } catch (Exception ex) {
+                check("Inventar: backpacksee 2", false, ex.toString());
+            }
+        });
+        step("Aufraeumen", () -> {
+            datei.delete();
+            CrownsData.get(server).activity.remove(OFF_ID);
+            LOG.info("[CCTEST] Inventar fertig");
+        });
+    }
+
+    private void tabelle(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Tabelle");
+        final java.util.List<String> empfangen = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        final com.sun.net.httpserver.HttpServer[] http = {null};
+        final String[] alt = new String[3];
+        step("Nachgebautes Apps Script starten", () -> {
+            try {
+                // wie Google: POST auf /exec antwortet mit 302, das JSON kommt per GET von einer zweiten Adresse
+                var h = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+                h.createContext("/exec", ex -> {
+                    empfangen.add(new String(ex.getRequestBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                    ex.getResponseHeaders().add("Location", "http://127.0.0.1:" + ex.getLocalAddress().getPort() + "/echo");
+                    ex.sendResponseHeaders(302, -1);
+                    ex.close();
+                });
+                h.createContext("/echo", ex -> {
+                    byte[] out = "{\"ok\":true}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    ex.getResponseHeaders().add("Content-Type", "application/json");
+                    ex.sendResponseHeaders(200, out.length);
+                    ex.getResponseBody().write(out);
+                    ex.close();
+                });
+                h.start();
+                http[0] = h;
+                alt[0] = de.niklasmetzger.crownscore.config.CrownsGeheim.TABELLE_URL.get();
+                alt[1] = de.niklasmetzger.crownscore.config.CrownsGeheim.TABELLE_SCHLUESSEL.get();
+                alt[2] = String.valueOf(de.niklasmetzger.crownscore.config.CrownsConfig.TABELLE_AKTIV.get());
+                de.niklasmetzger.crownscore.config.CrownsGeheim.TABELLE_URL.set("http://127.0.0.1:" + h.getAddress().getPort() + "/exec");
+                de.niklasmetzger.crownscore.config.CrownsGeheim.TABELLE_SCHLUESSEL.set("testschluessel");
+                de.niklasmetzger.crownscore.config.CrownsConfig.TABELLE_AKTIV.set(true);
+                CrownsData d = CrownsData.get(server);
+                var r = d.activity.computeIfAbsent(OFF_ID, k -> new de.niklasmetzger.crownscore.data.ActivityRecord());
+                r.name = "TestOffline";
+                r.wochen.put("2026-W01", new long[]{3600 * 10 + 60 * 5, 3600 * 2});
+                r.wochen.put("2026-W02", new long[]{3600, 1800});
+                String f = de.niklasmetzger.crownscore.activity.TabelleService.allesSenden(server);
+                check("Tabelle: senden gestartet", f == null, f);
+            } catch (Exception ex) {
+                check("Tabelle: Testdienst", false, ex.toString());
+            }
+        });
+        stepUntil("Tabelle: Antwort", () -> de.niklasmetzger.crownscore.activity.TabelleService.status().startsWith("zuletzt gesendet"), 200);
+        step("Inhalt pruefen", () -> {
+            check("Tabelle: genau eine Sendung", empfangen.size() == 1, String.valueOf(empfangen.size()));
+            check("Tabelle: Status ohne Fehler", !de.niklasmetzger.crownscore.activity.TabelleService.status().contains("Fehler"),
+                    de.niklasmetzger.crownscore.activity.TabelleService.status());
+            if (empfangen.isEmpty()) return;
+            var j = com.google.gson.JsonParser.parseString(empfangen.get(0)).getAsJsonObject();
+            check("Tabelle: Schluessel mitgeschickt", "testschluessel".equals(j.get("schluessel").getAsString()), "");
+            com.google.gson.JsonObject u = null, s = null;
+            for (var x : j.getAsJsonArray("uebersicht")) if (x.getAsJsonObject().get("name").getAsString().equals("TestOffline")) u = x.getAsJsonObject();
+            for (var x : j.getAsJsonArray("spieler")) if (x.getAsJsonObject().get("name").getAsString().equals("TestOffline")) s = x.getAsJsonObject();
+            check("Tabelle: Spieler in der Uebersicht", u != null, "");
+            check("Tabelle: Spieler mit eigenem Blatt", s != null, "");
+            if (u != null) {
+                check("Tabelle: Gesamtzeit 13h 35m", u.get("gesamtSek").getAsLong() == 3600 * 13 + 60 * 35, u.get("gesamtSek").toString());
+                check("Tabelle: Wochenende gesamt 2h 30m", u.get("wochenendeSek").getAsLong() == 3600 * 2 + 1800, u.get("wochenendeSek").toString());
+            }
+            if (s != null) {
+                var w = s.getAsJsonArray("wochen");
+                check("Tabelle: zwei Wochen, neueste zuerst", w.size() == 2 && w.get(0).getAsJsonObject().get("woche").getAsString().equals("2026-W02"), w.toString());
+                check("Tabelle: Woche 1 in Stunden", w.size() == 2 && Math.abs(w.get(1).getAsJsonObject().get("gesamt").getAsDouble() - 12.08) < 0.01, w.toString());
+            }
+            String tok = de.niklasmetzger.crownscore.config.CrownsGeheim.BOT_TOKEN.get();
+            check("Tabelle: kein Bot-Token im Inhalt", tok.isBlank() || !empfangen.get(0).contains(tok), "");
+            try {
+                java.nio.file.Files.writeString(server.getServerDirectory().toPath().resolve("tabelle-test.json"), empfangen.get(0));
+            } catch (Exception ex) {
+                LOG.warn("Tabelle: Testdatei nicht geschrieben", ex);
+            }
+        });
+        step("Aufraeumen", () -> {
+            if (http[0] != null) http[0].stop(0);
+            de.niklasmetzger.crownscore.config.CrownsGeheim.TABELLE_URL.set(alt[0] == null ? "" : alt[0]);
+            de.niklasmetzger.crownscore.config.CrownsGeheim.TABELLE_SCHLUESSEL.set(alt[1] == null ? "" : alt[1]);
+            de.niklasmetzger.crownscore.config.CrownsConfig.TABELLE_AKTIV.set(Boolean.parseBoolean(alt[2]));
+            CrownsData.get(server).activity.remove(OFF_ID);
+            LOG.info("[CCTEST] Tabelle fertig");
+        });
+    }
+
     private void navi(MinecraftServer srv) {
         server = srv;
         lvl = srv.overworld();

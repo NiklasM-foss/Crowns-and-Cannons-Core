@@ -244,6 +244,31 @@ Auflösung eines normalen Umhangs (512 × 256), Wappen und Schrift bleiben schar
   schickt jede Textur nur einmal pro Spieler und danach nur noch Änderungen.
   Elytren und die Skin-Einstellung „Umhang aus“ werden beachtet.
 
+## Spielzeit in Google Sheets (`[tabelle]`)
+
+Der Server schreibt die Spielzeit live in eine Google-Tabelle: alle `intervallMinuten`
+(Standard 5) und gleich nach jedem Login und Logout. Dafür hängt an der Tabelle ein
+Apps Script, das Google selbst ausführt. Ein Google-Cloud-Projekt oder ein Dienstkonto
+braucht es nicht.
+
+- **Übersicht:** Rangliste nach Gesamtspielzeit (Platz, Spieler mit Kürzel,
+  Gesamtspielzeit, Wochenende), dazu laufende Woche, Wochenziel, online und zuletzt
+  online. Der Name führt auf das Blatt des Spielers.
+- **Ein Blatt je Spieler:** Nation, Rolle, Modus, Pause, Woche und Ziel,
+  Gesamtspielzeit, Minecraft-Statistik (Spielzeit, Tode, Spieler und Mobs getötet), alle
+  Wochen (Werktage, Wochenende, Ziel erfüllt) und die letzten 500 Sitzungen mit Beginn,
+  Ende und Dauer. Ändert ein Spieler seinen Namen, wird das Blatt umbenannt.
+
+**Einrichten:**
+1. Neue Google-Tabelle, *Erweiterungen > Apps Script*, den Inhalt von
+   `tools/google-tabelle/Code.gs` einfügen und bei `SCHLUESSEL` einen langen
+   Zufallswert eintragen.
+2. *Bereitstellen > Neue Bereitstellung*, Typ *Web-App*, ausführen als *Ich*, Zugriff
+   *Jeder*. Die URL endet auf `/exec`.
+3. In `config/crownscore-geheim.toml` `tabelleUrl` und `tabelleSchluessel` eintragen,
+   in der Server-Config `tabelle.aktiv = true`.
+4. `/cccore tabelle senden` schickt alle Spieler, `/cccore tabelle` zeigt, ob es klappt.
+
 ## Navi für Schiffe (`/navi`)
 
 Seeroute von der eigenen Position zu einer Stadt oder zu Koordinaten, wie bei einem
@@ -301,6 +326,23 @@ zusätzlich `u:`, `t:` oder `b:`. Zurückgesetzt werden Blöcke samt Inhalt,
 Kisteninhalte und getötete Tiere. Chat, Befehle und Klicks sind nur zum Nachsehen.
 `undo` macht den eigenen letzten Rollback oder Restore rückgängig. Zurückgesetzte
 Einträge erscheinen in der Abfrage durchgestrichen.
+
+### Inventare ansehen (`/cccore admin invsee`)
+
+Für Admins (Recht `crownscore.cccore.admin.<befehl>`):
+
+- `invsee <Spieler>`: Inventar in einer Truhenansicht, Reihe 1 bis 3 Hauptinventar,
+  Reihe 4 Schnellleiste, Reihe 5 Helm, Brust, Beine, Füße und Nebenhand.
+- `endersee <Spieler>`: Endertruhe.
+- `curiossee <Spieler>`: Curios-Slots, nur solange der Spieler online ist.
+- `backpacksee <Spieler> [Nr]`: Backpacks von Sophisticated Backpacks in Inventar,
+  Endertruhe und Curios. Ohne Nummer eine Liste zum Anklicken, mit Nummer der Inhalt mit
+  Seiten. Felder mit mehr als einem Stapel (Stapel-Upgrade) kann man nur herausnehmen.
+
+Online wirkt jede Änderung sofort. Offline lädt der Server die Spielerdatei und schreibt
+sie beim Schließen zurück. Kommt der Spieler in der Zeit online, schließt sich die
+Ansicht ohne zu speichern. Backpack-Inhalte liegen in den Weltdaten von Sophisticated
+Backpacks und gehen deshalb auch offline. Öffnen und Schließen stehen im Server-Log.
 
 ## Rechte (`/cccore perms`)
 
@@ -423,7 +465,7 @@ ersten Start mit Kommentaren erzeugt.
 **Zugangsdaten** stehen getrennt in `config/crownscore-geheim.toml` (neben den
 anderen Mod-Configs, nicht in der Welt): `botToken`, die Webhook-URLs
 `webhookKriegsnews`, `webhookGericht`, `webhookAktivitaet`, `webhookNews`,
-`webhookAntraege` und `antragSchluessel`. Grund: Forge schickt die Server-Config
+`webhookAntraege`, `antragSchluessel` und für die Google-Tabelle `tabelleUrl` und `tabelleSchluessel`. Grund: Forge schickt die Server-Config
 beim Einloggen an jeden Spieler, diese Datei nicht. Bis 1.9.0 standen die Werte in
 der Server-Config. Ab 1.10.0 verschiebt der Server sie beim Start selbst und leert sie
 dort.

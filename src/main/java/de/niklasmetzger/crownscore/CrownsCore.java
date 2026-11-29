@@ -86,6 +86,7 @@ public class CrownsCore {
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.handel.Postfach.PostfachEvents());
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.discord.DiscordBot.BotEvents());
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.world.NaviService.NaviEvents());
+        MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.log.InvSee.InvSeeEvents());
         de.niklasmetzger.crownscore.net.CcNetwork.init();
     }
 

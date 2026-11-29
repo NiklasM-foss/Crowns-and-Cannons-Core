@@ -45,6 +45,7 @@ public class Scheduler {
         }
         if (tick % 1200 == 0) {
             sicher("Aktivitaet", () -> ActivityService.everyMinute(server));
+            sicher("Tabelle", () -> de.niklasmetzger.crownscore.activity.TabelleService.everyMinute(server));
             sicher("Wahlen", () -> ElectionService.everyMinute(server));
             sicher("Darlehen", () -> LoanService.everyMinute(server));
             sicher("Villager-Nachfrage", () -> de.niklasmetzger.crownscore.handel.VillagerHandel.everyMinute(server));

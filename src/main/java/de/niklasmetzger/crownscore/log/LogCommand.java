@@ -117,7 +117,30 @@ public final class LogCommand {
                 .then(Commands.literal("undo").executes(guard("undo", LogCommand::undo)))
                 .then(Commands.literal("purge").then(Commands.argument("parameter", StringArgumentType.greedyString())
                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of("t:30d", "t:90d", "t:1w"), b))
-                        .executes(guard("purge", LogCommand::purge))));
+                        .executes(guard("purge", LogCommand::purge))))
+                .then(Commands.literal("invsee").then(spieler()
+                        .executes(guard("invsee", ctx -> InvSee.invsee(ctx.getSource(), StringArgumentType.getString(ctx, "spieler"))))))
+                .then(Commands.literal("endersee").then(spieler()
+                        .executes(guard("endersee", ctx -> InvSee.endersee(ctx.getSource(), StringArgumentType.getString(ctx, "spieler"))))))
+                .then(Commands.literal("curiossee").then(spieler()
+                        .executes(guard("curiossee", ctx -> InvSee.curiossee(ctx.getSource(), StringArgumentType.getString(ctx, "spieler"))))))
+                .then(Commands.literal("backpacksee").then(spieler()
+                        .executes(guard("backpacksee", ctx -> InvSee.backpacksee(ctx.getSource(), StringArgumentType.getString(ctx, "spieler"), 0)))
+                        .then(Commands.argument("nr", IntegerArgumentType.integer(1, 100))
+                                .executes(guard("backpacksee", ctx -> InvSee.backpacksee(ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "spieler"), IntegerArgumentType.getInteger(ctx, "nr")))))));
+    }
+
+    /** Spielername, online oder offline (Vorschlaege: wer online ist und wer schon einmal da war). */
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> spieler() {
+        return Commands.argument("spieler", StringArgumentType.word()).suggests((c, b) -> {
+            java.util.Set<String> namen = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+            namen.addAll(java.util.Arrays.asList(c.getSource().getServer().getPlayerNames()));
+            for (var r : de.niklasmetzger.crownscore.data.CrownsData.get(c.getSource().getServer()).activity.values()) {
+                if (r.name != null && !r.name.isBlank()) namen.add(r.name);
+            }
+            return net.minecraft.commands.SharedSuggestionProvider.suggest(namen, b);
+        });
     }
 
     // ---- Hilfen -----------------------------------------------------------

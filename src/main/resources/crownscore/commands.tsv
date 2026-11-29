@@ -91,6 +91,7 @@
 /aktivitaet	ALLE	Eigene Spielzeit dieser und letzter Woche.
 /aktivitaet <Spieler>	ADMIN	Spielzeit eines anderen Spielers.
 /aktivitaet bericht	ADMIN	Wochenbericht sofort erstellen und an Discord schicken.
+/cccore tabelle [senden]	ADMIN	Stand der Google-Tabelle mit der Spielzeit, senden schickt alle Spieler neu.
 /pause <Spieler> <Tage>	ADMIN	Pause eintragen, der Spieler zählt nicht als inaktiv. 0 Tage beendet die Pause.
 @staatskasse	Staatskasse	Länderkonto jeder Nation.
 /staatskasse	BUERGER	Stand der eigenen Staatskasse.
@@ -169,6 +170,10 @@
 /cccore admin abbrechen	ADMIN	Vorschau verwerfen.
 /cccore admin undo	ADMIN	Den letzten eigenen Rollback oder Restore rückgängig machen.
 /cccore admin purge <t:Zeit>	ADMIN	Einträge löschen, die älter sind als die Zeit, mindestens t:1d.
+/cccore admin invsee <Spieler>	ADMIN	Inventar, Rüstung und Nebenhand eines Spielers ansehen und bearbeiten, auch offline (gespeichert wird beim Schließen).
+/cccore admin endersee <Spieler>	ADMIN	Endertruhe eines Spielers ansehen und bearbeiten, auch offline.
+/cccore admin curiossee <Spieler>	ADMIN	Curios-Slots (Schmuck, Rücken usw.) ansehen und bearbeiten, nur solange der Spieler online ist.
+/cccore admin backpacksee <Spieler> [Nr]	ADMIN	Ohne Nummer die Backpacks des Spielers (Inventar, Endertruhe, Curios) als Liste zum Anklicken, mit Nummer den Inhalt. Geht auch offline.
 @perms	Rechte	Rechteverwaltung wie LuckPerms: Gruppen mit Gewicht und Vererbung, Rechte für Spieler und Gruppen, Präfixe, Laufbahnen.
 /cccore perms info	ADMIN	Überblick und Hinweis, ob andere Mods die Rechte nutzen.
 /cccore perms listgroups	ADMIN	Alle Gruppen nach Gewicht.
