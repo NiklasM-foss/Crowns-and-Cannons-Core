@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "crownscore:boersenanschluss_me",
+      "required": false
+    },
+    {
+      "id": "crownscore:boersenanschluss_qio",
+      "required": false
+    },
+    {
+      "id": "crownscore:boersenanschluss_create",
+      "required": false
+    }
+  ]
+}

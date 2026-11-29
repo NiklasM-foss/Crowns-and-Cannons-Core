@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "crownscore:block/boersenanschluss",
+    "top": "crownscore:block/boersenanschluss_oben",
+    "bottom": "crownscore:block/boersenanschluss_oben"
+  }
+}

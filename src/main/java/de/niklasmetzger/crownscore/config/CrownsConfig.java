@@ -85,6 +85,12 @@ public final class CrownsConfig {
     public static final ForgeConfigSpec.DoubleValue KARTE_BLOECKE_PRO_GRAD;
     public static final ForgeConfigSpec.IntValue KARTE_CHUNKS_PRO_TICK;
 
+    public static final ForgeConfigSpec.BooleanValue BOERSE_AKTIV;
+    public static final ForgeConfigSpec.DoubleValue BOERSE_GEBUEHR;
+    public static final ForgeConfigSpec.IntValue BOERSE_MAX_AUFTRAEGE;
+    public static final ForgeConfigSpec.BooleanValue BOERSE_MELDUNG;
+    public static final ForgeConfigSpec.BooleanValue BOERSE_DISCORD;
+
     public static final ForgeConfigSpec.BooleanValue TABELLE_AKTIV;
     public static final ForgeConfigSpec.IntValue TABELLE_INTERVALL;
     public static final ForgeConfigSpec.IntValue TABELLE_WOCHEN;
@@ -284,6 +290,15 @@ public final class CrownsConfig {
         KARTE_BLOECKE_PRO_GRAD = b.comment("Bloecke pro Laengengrad. 49152 Bloecke Kartenbreite / 360 = 136.5333")
                 .defineInRange("bloeckeProGrad", 49152.0 / 360.0, 1.0, 100000.0);
         KARTE_CHUNKS_PRO_TICK = b.comment("So viele Chunks prueft die Grenzanzeige fuer die Minimap pro Tick").defineInRange("chunksProTick", 6144, 256, 200000);
+        b.pop();
+
+        b.comment("Warenboerse: Angebote und Gesuche ueber Boersen-Anschluesse an Lagern (Truhen, AE2, QIO, Create)").push("boerse");
+        BOERSE_AKTIV = b.comment("Warenboerse an").define("aktiv", true);
+        BOERSE_GEBUEHR = b.comment("Gebuehr in Prozent vom Geld eines Abschlusses, geht an die Staatskasse des Verkaeufers (ohne Nation keine Gebuehr)")
+                .defineInRange("gebuehrProzent", 2.0, 0.0, 50.0);
+        BOERSE_MAX_AUFTRAEGE = b.comment("Hoechstens so viele offene Auftraege pro Spieler").defineInRange("maxAuftraege", 20, 1, 500);
+        BOERSE_MELDUNG = b.comment("Neue Auftraege allen Spielern im Chat melden").define("meldungAnAlle", true);
+        BOERSE_DISCORD = b.comment("Neue Auftraege im Discord melden (News-Kanal)").define("discord", true);
         b.pop();
 
         b.comment("Spielzeit live in eine Google-Tabelle (Apps Script aus tools/google-tabelle/, Adresse und Schluessel in config/crownscore-geheim.toml)")

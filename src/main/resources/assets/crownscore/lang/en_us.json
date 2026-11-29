@@ -1,0 +1,7 @@
+{
+  "block.crownscore.boersenanschluss": "Exchange Connector",
+  "block.crownscore.boersenanschluss_me": "ME Exchange Connector",
+  "block.crownscore.boersenanschluss_qio": "QIO Exchange Connector",
+  "block.crownscore.boersenanschluss_create": "Create Exchange Connector",
+  "itemGroup.crownscore.warenboerse": "Exchange"
+}

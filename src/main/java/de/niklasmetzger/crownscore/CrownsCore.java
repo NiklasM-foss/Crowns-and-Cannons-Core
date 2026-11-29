@@ -67,7 +67,7 @@ public class CrownsCore {
                 (net.minecraftforge.fml.event.config.ModConfigEvent.Reloading e) -> {
                     if (e.getConfig().getSpec() == CrownsConfig.SPEC) de.niklasmetzger.crownscore.config.CrownsGeheim.uebernehmen();
                 });
-        // Clients ohne diese Mod duerfen sich verbinden.
+        // Seit der Warenboerse (eigene Bloecke) brauchen Clients die Mod; die Pruefung uebernimmt Forges Registerabgleich.
         ModLoadingContext.get().registerExtensionPoint(IExtensionPoint.DisplayTest.class,
                 () -> new IExtensionPoint.DisplayTest(() -> NetworkConstants.IGNORESERVERONLY, (remote, isServer) -> true));
 
@@ -87,6 +87,8 @@ public class CrownsCore {
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.discord.DiscordBot.BotEvents());
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.world.NaviService.NaviEvents());
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.log.InvSee.InvSeeEvents());
+        MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.boerse.BoerseService.BoerseEvents());
+        de.niklasmetzger.crownscore.boerse.BoerseRegistry.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
         de.niklasmetzger.crownscore.net.CcNetwork.init();
     }
 
@@ -116,6 +118,7 @@ public class CrownsCore {
         de.niklasmetzger.crownscore.handel.WappenCommand.register(d);
         de.niklasmetzger.crownscore.discord.DiscordCommand.register(d);
         de.niklasmetzger.crownscore.world.NaviCommand.register(d);
+        de.niklasmetzger.crownscore.boerse.BoerseCommand.register(d);
     }
 
     /** Nach allen Mods: eigene Befehle nach Rolle ausblenden, alle Befehle ueber command.<name> steuerbar machen. */

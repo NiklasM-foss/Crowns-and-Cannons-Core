@@ -1,0 +1,41 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "create"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "PMP",
+          "BSB",
+          "PEP"
+        ],
+        "key": {
+          "P": {
+            "item": "create:brass_sheet"
+          },
+          "M": {
+            "item": "create:precision_mechanism"
+          },
+          "B": {
+            "item": "create:brass_casing"
+          },
+          "S": {
+            "item": "create:stock_link"
+          },
+          "E": {
+            "item": "minecraft:emerald_block"
+          }
+        },
+        "result": {
+          "item": "crownscore:boersenanschluss_create"
+        }
+      }
+    }
+  ]
+}

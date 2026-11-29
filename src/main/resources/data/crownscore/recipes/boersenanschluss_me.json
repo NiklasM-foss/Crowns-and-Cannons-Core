@@ -1,0 +1,41 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "ae2"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "FEF",
+          "PIP",
+          "FBF"
+        ],
+        "key": {
+          "F": {
+            "item": "ae2:fluix_crystal"
+          },
+          "E": {
+            "item": "ae2:engineering_processor"
+          },
+          "P": {
+            "item": "ae2:logic_processor"
+          },
+          "I": {
+            "item": "ae2:interface"
+          },
+          "B": {
+            "item": "minecraft:emerald_block"
+          }
+        },
+        "result": {
+          "item": "crownscore:boersenanschluss_me"
+        }
+      }
+    }
+  ]
+}

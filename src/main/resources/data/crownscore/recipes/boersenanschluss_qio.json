@@ -1,0 +1,41 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "mekanism"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "CEC",
+          "ADA",
+          "CBC"
+        ],
+        "key": {
+          "C": {
+            "item": "mekanism:ultimate_control_circuit"
+          },
+          "E": {
+            "item": "mekanism:alloy_atomic"
+          },
+          "A": {
+            "item": "mekanism:pellet_polonium"
+          },
+          "D": {
+            "item": "mekanism:qio_dashboard"
+          },
+          "B": {
+            "item": "minecraft:emerald_block"
+          }
+        },
+        "result": {
+          "item": "crownscore:boersenanschluss_qio"
+        }
+      }
+    }
+  ]
+}

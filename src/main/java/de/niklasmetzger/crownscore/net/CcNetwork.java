@@ -20,7 +20,7 @@ import java.util.UUID;
  * Spieler ohne Crowns Core koennen sich verbinden, sie sehen dann nur keine Umhaenge und keine Flaggen auf der Karte.
  */
 public final class CcNetwork {
-    private static final String VERSION = "5"; // 2 = Flaggen auf der Karte (1.4.0), 3 = Staedte (1.5.0), 4 = Stadtgebiet je Stadt (1.9.0), 5 = Navi (1.10.0); alte Clients muessen updaten
+    private static final String VERSION = "6"; // 6 = Warenboerse (1.11.0), 2 = Flaggen auf der Karte (1.4.0), 3 = Staedte (1.5.0), 4 = Stadtgebiet je Stadt (1.9.0), 5 = Navi (1.10.0); alte Clients muessen updaten
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(CrownsCore.MODID, "main"), () -> VERSION,
             NetworkRegistry.acceptMissingOr(VERSION), NetworkRegistry.acceptMissingOr(VERSION));
@@ -235,6 +235,18 @@ public final class CcNetwork {
                 .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> de.niklasmetzger.crownscore.client.ClientNavi.route(msg)))
                 .add();
+        CHANNEL.messageBuilder(de.niklasmetzger.crownscore.boerse.BoerseNetz.Stand.class, 8, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(de.niklasmetzger.crownscore.boerse.BoerseNetz.Stand::write).decoder(de.niklasmetzger.crownscore.boerse.BoerseNetz.Stand::read)
+                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> de.niklasmetzger.crownscore.client.BoerseScreen.stand(msg)))
+                .add();
+        CHANNEL.messageBuilder(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.class, 9, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion::write).decoder(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion::read)
+                .consumerMainThread((msg, ctx) -> {
+                    ServerPlayer p = ctx.get().getSender();
+                    if (p != null) de.niklasmetzger.crownscore.boerse.BoerseService.aktion(p, msg);
+                })
+                .add();
         CHANNEL.messageBuilder(NaviAktion.class, 7, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(NaviAktion::write).decoder(NaviAktion::read)
                 .consumerMainThread((msg, ctx) -> {
@@ -246,7 +258,12 @@ public final class CcNetwork {
 
     /** Hat der Client des Spielers Crowns Core? */
     public static boolean present(ServerPlayer p) {
-        return p.connection != null && CHANNEL.isRemotePresent(p.connection.connection);
+        try {
+            return p.connection != null && p.connection.connection != null && p.connection.connection.channel() != null
+                    && CHANNEL.isRemotePresent(p.connection.connection);
+        } catch (RuntimeException e) {
+            return false; // Fake-Spieler ohne Netzwerkverbindung
+        }
     }
 
     public static void send(ServerPlayer p, Object msg) {
