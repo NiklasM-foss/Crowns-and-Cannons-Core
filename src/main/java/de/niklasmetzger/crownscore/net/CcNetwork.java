@@ -20,7 +20,7 @@ import java.util.UUID;
  * Spieler ohne Crowns Core koennen sich verbinden, sie sehen dann nur keine Umhaenge und keine Flaggen auf der Karte.
  */
 public final class CcNetwork {
-    private static final String VERSION = "6"; // 6 = Warenboerse (1.11.0), 2 = Flaggen auf der Karte (1.4.0), 3 = Staedte (1.5.0), 4 = Stadtgebiet je Stadt (1.9.0), 5 = Navi (1.10.0); alte Clients muessen updaten
+    private static final String VERSION = "7"; // 7 = Gericht (1.12.0), 6 = Warenboerse (1.11.0), 2 = Flaggen auf der Karte (1.4.0), 3 = Staedte (1.5.0), 4 = Stadtgebiet je Stadt (1.9.0), 5 = Navi (1.10.0); alte Clients muessen updaten
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(CrownsCore.MODID, "main"), () -> VERSION,
             NetworkRegistry.acceptMissingOr(VERSION), NetworkRegistry.acceptMissingOr(VERSION));
@@ -255,6 +255,18 @@ public final class CcNetwork {
                 .consumerMainThread((msg, ctx) -> {
                     ServerPlayer p = ctx.get().getSender();
                     if (p != null) de.niklasmetzger.crownscore.boerse.BoerseService.aktion(p, msg);
+                })
+                .add();
+        CHANNEL.messageBuilder(de.niklasmetzger.crownscore.gericht.GerichtNetz.Stand.class, 11, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(de.niklasmetzger.crownscore.gericht.GerichtNetz.Stand::write).decoder(de.niklasmetzger.crownscore.gericht.GerichtNetz.Stand::read)
+                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> de.niklasmetzger.crownscore.client.GerichtScreen.stand(msg)))
+                .add();
+        CHANNEL.messageBuilder(de.niklasmetzger.crownscore.gericht.GerichtNetz.Aktion.class, 12, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(de.niklasmetzger.crownscore.gericht.GerichtNetz.Aktion::write).decoder(de.niklasmetzger.crownscore.gericht.GerichtNetz.Aktion::read)
+                .consumerMainThread((msg, ctx) -> {
+                    ServerPlayer p = ctx.get().getSender();
+                    if (p != null) de.niklasmetzger.crownscore.gericht.GerichtService.aktion(p, msg);
                 })
                 .add();
         CHANNEL.messageBuilder(MenueOeffnen.class, 10, NetworkDirection.PLAY_TO_CLIENT)

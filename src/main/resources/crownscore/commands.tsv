@@ -207,6 +207,18 @@
 /cccore perms track <Laufbahn> info	ADMIN	Reihenfolge der Gruppen.
 /cccore perms track <Laufbahn> append|remove <Gruppe>	ADMIN	Gruppe hinten anhängen oder entfernen.
 /cccore perms track <Laufbahn> insert <Gruppe> <Position>	ADMIN	Gruppe an einer Stelle einfügen (1 = ganz vorn).
+@gericht	Gericht	Verhandlungen mit Bühnenkanal im Discord. Richter vergeben am Richterpult das Wort, wer es hat, spricht auf der Discord-Bühne. Zu Wort melden am Rednerpult. IGN und Discord-Name kommen aus /discord verknuepfen.
+/gericht	ALLE	Zeigt, ob eine Verhandlung läuft, wer das Wort hat und wer sich gemeldet hat.
+/gericht pult	ALLE	Öffnet für Richter die Oberfläche des Richterpults (wie Rechtsklick auf den Block), alle anderen sehen den Stand.
+/gericht melden	ALLE	Zu Wort melden (wie Rechtsklick auf das Rednerpult). Der Richter holt dich dann im Discord auf die Bühne.
+/gericht zurueckziehen	ALLE	Wortmeldung zurückziehen oder das Wort abgeben (wie Schleichen + Rechtsklick auf das Rednerpult).
+/gericht eroeffnen <Titel>	ALLE	Nur Richter: Verhandlung eröffnen, startet die Bühne im Discord und meldet es allen.
+/gericht schliessen	ALLE	Nur Richter: Verhandlung schließen, beendet die Bühne im Discord.
+/gericht wort <Spieler>	ALLE	Nur Richter: Spieler das Wort geben, er wird im Discord auf die Bühne geholt.
+/gericht entziehen <Spieler>	ALLE	Nur Richter: Spieler das Wort entziehen, er geht zurück ins Publikum.
+/gericht richter	ALLE	Listet die ernannten Richter. Admins dürfen immer richten.
+/gericht richter ernennen <Spieler>	ADMIN	Spieler zum Richter ernennen.
+/gericht richter entlassen <Spieler>	ADMIN	Richter entlassen.
 @boerse	Warenbörse	Angebote und Gesuche zwischen Spielern und Nationen. Gehandelt wird über Börsenanschlüsse an Lagern (Truhen, AE2, Mekanism QIO, Create), Rechtsklick auf den Anschluss öffnet die Börse. Ware und Gegenleistung gehen beim Abschluss direkt von Lager zu Lager.
 /boerse	ALLE	Warenbörse ohne Lager öffnen: Aufträge ansehen, eigene zurückziehen, Abholfach leeren, Waren nur gegen Geld kaufen.
 @navi	Navi für Schiffe	Seeroute um Küsten und Inseln herum, als Linie auf Xaero's Minimap und World Map, mit Hinweisen in der Actionbar. Das Ziel geht auch per Rechtsklick auf der World Map (Navi hierher). Weicht man ab, wird die Route neu berechnet.

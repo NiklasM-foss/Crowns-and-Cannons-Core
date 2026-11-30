@@ -3,7 +3,7 @@
   "block.crownscore.boersenanschluss_me": "ME-Börsenanschluss",
   "block.crownscore.boersenanschluss_qio": "QIO-Börsenanschluss",
   "block.crownscore.boersenanschluss_create": "Create-Börsenanschluss",
-  "itemGroup.crownscore.warenboerse": "Warenbörse",
+  "itemGroup.crownscore.warenboerse": "Crowns Core",
   "crownscore.ponder.boersenanschluss.header": "Handel an der Warenbörse mit deinem Create-Lagernetz",
   "crownscore.ponder.boersenanschluss.text_1": "Ein Packager verbindet eines deiner Lager mit dem Lagernetz",
   "crownscore.ponder.boersenanschluss.text_2": "Der Stock Link darauf nimmt ihn in dein Logistiknetz auf",
@@ -11,5 +11,7 @@
   "crownscore.ponder.boersenanschluss.text_4": "Die Börse handelt mit den Lagern aller deiner Packager in diesem Netz",
   "crownscore.ponder.boersenanschluss.text_5": "Rechtsklick auf den Anschluss öffnet die Warenbörse: aus dem Bestand verkaufen, kaufen und liefern. Die Ware wird direkt umgebucht, ganz ohne Pakete",
   "key.crownscore.menue": "Crowns-Menü öffnen",
-  "key.categories.crownscore": "Crowns Core"
+  "key.categories.crownscore": "Crowns Core",
+  "block.crownscore.richterpult": "Richterpult",
+  "block.crownscore.rednerpult": "Rednerpult"
 }

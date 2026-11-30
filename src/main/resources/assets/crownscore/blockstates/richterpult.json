@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "crownscore:block/richterpult"
+    },
+    "facing=east": {
+      "model": "crownscore:block/richterpult",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "crownscore:block/richterpult",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "crownscore:block/richterpult",
+      "y": 270
+    }
+  }
+}

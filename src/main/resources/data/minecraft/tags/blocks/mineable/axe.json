@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "crownscore:boersenanschluss"
+    "crownscore:boersenanschluss",
+    "crownscore:richterpult",
+    "crownscore:rednerpult"
   ]
 }

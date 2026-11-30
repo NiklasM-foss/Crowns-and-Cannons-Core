@@ -68,6 +68,7 @@ public final class DiscordBot {
         this.rest = new DiscordRest(token);
         this.befehle = new BotBefehle(this);
         int intents = DiscordGateway.GUILDS;
+        if (!CrownsConfig.BOT_KANAL_GERICHT_BUEHNE.get().isBlank()) intents |= DiscordGateway.GUILD_VOICE_STATES;
         if (CrownsConfig.BOT_CHAT.get() && !CrownsConfig.BOT_KANAL_CHAT.get().isBlank()) {
             intents |= DiscordGateway.GUILD_MESSAGES | DiscordGateway.MESSAGE_CONTENT;
         }
@@ -170,9 +171,126 @@ public final class DiscordBot {
             case "TOT" -> bereit = false;
             case "INTERACTION_CREATE" -> befehle.interaktion(d);
             case "MESSAGE_CREATE" -> chatVonDiscord(d);
+            case "GUILD_CREATE" -> buehneStart(d);
+            case "VOICE_STATE_UPDATE" -> buehneStatus(d);
             default -> {
             }
         }
+    }
+
+    // ---------------------------------------------------------------- Gerichts-Buehne
+
+    static String buehnenKanal() {
+        return CrownsConfig.BOT_KANAL_GERICHT_BUEHNE.get().trim();
+    }
+
+    private static String anzeigename(JsonObject member) {
+        if (member == null) return null;
+        if (member.has("nick") && !member.get("nick").isJsonNull()) return member.get("nick").getAsString();
+        JsonObject u = member.has("user") ? member.getAsJsonObject("user") : null;
+        if (u == null) return null;
+        if (u.has("global_name") && !u.get("global_name").isJsonNull()) return u.get("global_name").getAsString();
+        return u.has("username") ? u.get("username").getAsString() : null;
+    }
+
+    private static boolean gesetzt(JsonObject o, String feld) {
+        return o.has(feld) && !o.get(feld).isJsonNull();
+    }
+
+    /** Beim Verbinden: wer ist schon im Buehnenkanal? Namen holt der REST-Thread nach. */
+    private void buehneStart(JsonObject d) {
+        String k = buehnenKanal();
+        if (k.isEmpty() || !guild.equals(d.has("id") ? d.get("id").getAsString() : "") || !d.has("voice_states")) return;
+        List<String[]> drin = new java.util.ArrayList<>();
+        for (JsonElement e : d.getAsJsonArray("voice_states")) {
+            JsonObject v = e.getAsJsonObject();
+            if (!gesetzt(v, "channel_id") || !k.equals(v.get("channel_id").getAsString())) continue;
+            drin.add(new String[]{v.get("user_id").getAsString(), String.valueOf(v.has("suppress") && v.get("suppress").getAsBoolean()),
+                    String.valueOf(gesetzt(v, "request_to_speak_timestamp"))});
+        }
+        server.execute(() -> {
+            de.niklasmetzger.crownscore.gericht.GerichtService.buehneLeeren(server);
+            for (String[] x : drin) {
+                de.niklasmetzger.crownscore.gericht.GerichtService.buehne(server, x[0], null, !Boolean.parseBoolean(x[1]), Boolean.parseBoolean(x[2]));
+            }
+        });
+        for (String[] x : drin) {
+            rest.normal().submit(() -> {
+                JsonElement m = rest.jetzt("GET", "/guilds/" + guild + "/members/" + x[0], null);
+                String name = m != null && m.isJsonObject() ? anzeigename(m.getAsJsonObject()) : null;
+                if (name != null) server.execute(() -> de.niklasmetzger.crownscore.gericht.GerichtService.buehneName(server, x[0], name));
+            });
+        }
+    }
+
+    /** Jemand betritt, verlaesst oder aendert seinen Status im Buehnenkanal (Sprecher, Hand gehoben). */
+    private void buehneStatus(JsonObject d) {
+        String k = buehnenKanal();
+        if (k.isEmpty() || !d.has("guild_id") || !guild.equals(d.get("guild_id").getAsString())) return;
+        String uid = d.get("user_id").getAsString();
+        boolean drin = gesetzt(d, "channel_id") && k.equals(d.get("channel_id").getAsString());
+        if (!drin) {
+            server.execute(() -> de.niklasmetzger.crownscore.gericht.GerichtService.buehneVerlassen(server, uid));
+            return;
+        }
+        String name = anzeigename(d.has("member") ? d.getAsJsonObject("member") : null);
+        boolean sprecher = !(d.has("suppress") && d.get("suppress").getAsBoolean());
+        boolean hand = gesetzt(d, "request_to_speak_timestamp");
+        server.execute(() -> de.niklasmetzger.crownscore.gericht.GerichtService.buehne(server, uid, name, sprecher, hand));
+    }
+
+    private static final de.niklasmetzger.crownscore.gericht.GerichtService.Buehne GERICHT = new de.niklasmetzger.crownscore.gericht.GerichtService.Buehne() {
+        @Override
+        public boolean bereit() {
+            DiscordBot b = bot;
+            return b != null && b.bereit && !buehnenKanal().isEmpty();
+        }
+
+        @Override
+        public void starten(String thema) {
+            DiscordBot b = bot;
+            if (!bereit()) return;
+            String k = buehnenKanal();
+            JsonObject o = new JsonObject();
+            o.addProperty("channel_id", k);
+            o.addProperty("topic", DiscordRest.kuerzen(thema, 120));
+            o.addProperty("privacy_level", 2);
+            b.rest.normal().submit(() -> {
+                b.rest.jetzt("POST", "/stage-instances", o);
+                if (b.rest.letzterStatus() >= 300) {
+                    // Buehne laeuft schon: nur das Thema setzen
+                    JsonObject p = new JsonObject();
+                    p.addProperty("topic", DiscordRest.kuerzen(thema, 120));
+                    b.rest.jetzt("PATCH", "/stage-instances/" + k, p);
+                }
+            });
+        }
+
+        @Override
+        public void beenden() {
+            DiscordBot b = bot;
+            if (bereit()) b.rest.senden("DELETE", "/stage-instances/" + buehnenKanal(), null, false);
+        }
+
+        @Override
+        public void sprecher(String discordId, boolean darf) {
+            DiscordBot b = bot;
+            if (!bereit()) return;
+            JsonObject o = new JsonObject();
+            o.addProperty("channel_id", buehnenKanal());
+            o.addProperty("suppress", !darf);
+            b.rest.senden("PATCH", "/guilds/" + b.guild + "/voice-states/" + discordId, o, true);
+        }
+
+        @Override
+        public void melden(String text) {
+            kanal(CrownsConfig.BOT_KANAL_GERICHT.get(), text);
+        }
+    };
+
+    /** Verbindung des Gerichts zum Buehnenkanal. */
+    public static de.niklasmetzger.crownscore.gericht.GerichtService.Buehne gerichtsBuehne() {
+        return GERICHT;
     }
 
     private void registrieren() {

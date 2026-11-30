@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.12.0
+
+- **Gericht:** Verhandlungen im Spiel mit dem Bühnenkanal des Gerichts im Discord. Der Richter bestimmt im Spiel, wer spricht, der Bot holt diese Leute im Discord auf die Bühne und wieder zurück ins Publikum. IGN und Discord-Name kommen aus `/discord verknuepfen`.
+  - **Richterpult:** Oberfläche für Richter: Verhandlung eröffnen und schließen, alle auf der Bühne und alle Wortmeldungen mit IGN und Discord-Name, Wort geben und nehmen. Änderungen aus dem Discord erscheinen sofort.
+  - **Rednerpult:** Rechtsklick meldet sich zu Wort, Schleichen + Rechtsklick zieht zurück oder gibt das Wort ab. Hand heben im Discord zählt auch.
+  - Richter ernennen Admins mit `/gericht richter ernennen`. Alles geht auch per `/gericht` und im Crowns-Menü.
+  - Config `[discordbot] kanalGerichtBuehne` (ID des Bühnenkanals). Der Bot braucht dort *Kanäle verwalten*, *Mitglieder stummschalten* und *Mitglieder verschieben*.
+- Der Kreativ-Reiter heißt jetzt „Crowns Core“.
+- **Wichtig für das Update:** neue Blöcke und ein neues Netzwerkprotokoll, Clients brauchen 1.12.0.
+
 ## 1.11.0
 
 - **Crowns-Menü:** Alle Befehle gibt es jetzt auch als Oberfläche, Taste **K** oder `/cccore menue`. Module, Suche, Formulare mit Vorschlägen (Spieler, Nationen, Städte usw.) und Auswahlknöpfen, die Antwort des Servers erscheint im Menü. Es zeigt nur die Befehle, die man nutzen darf. Die Befehle bleiben unverändert.

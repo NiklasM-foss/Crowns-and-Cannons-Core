@@ -119,6 +119,7 @@ public class CrownsCore {
         de.niklasmetzger.crownscore.discord.DiscordCommand.register(d);
         de.niklasmetzger.crownscore.world.NaviCommand.register(d);
         de.niklasmetzger.crownscore.boerse.BoerseCommand.register(d);
+        de.niklasmetzger.crownscore.gericht.GerichtCommand.register(d);
     }
 
     /** Nach allen Mods: eigene Befehle nach Rolle ausblenden, alle Befehle ueber command.<name> steuerbar machen. */
@@ -152,6 +153,7 @@ public class CrownsCore {
         de.niklasmetzger.crownscore.discord.DiscordBot.start(event.getServer());
         LogDatabase.open(event.getServer());
         de.niklasmetzger.crownscore.flag.CapeService.reset();
+        de.niklasmetzger.crownscore.gericht.GerichtService.zuruecksetzen();
         de.niklasmetzger.crownscore.flag.MapFlagService.reset();
         de.niklasmetzger.crownscore.handel.WappenStore.load(event.getServer());
         de.niklasmetzger.crownscore.world.EroberungService.reset();

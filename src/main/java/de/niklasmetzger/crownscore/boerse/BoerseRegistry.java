@@ -42,8 +42,15 @@ public final class BoerseRegistry {
     public static final RegistryObject<BlockEntityType<AnschlussBlockEntity>> INVENTAR_BE = BLOCK_ENTITIES.register("boersenanschluss",
             () -> BlockEntityType.Builder.of(AnschlussBlockEntity::new, INVENTAR.get()).build(null));
 
+    /** Gericht: Richterpult und Rednerpult (keine Block-Entity, Zustand liegt im GerichtService). */
+    public static final RegistryObject<Block> RICHTERPULT = block("richterpult",
+            () -> new de.niklasmetzger.crownscore.gericht.PultBlock(eigenschaften(MapColor.COLOR_BROWN, SoundType.WOOD).noOcclusion(), true));
+    public static final RegistryObject<Block> REDNERPULT = block("rednerpult",
+            () -> new de.niklasmetzger.crownscore.gericht.PultBlock(eigenschaften(MapColor.COLOR_BROWN, SoundType.WOOD).noOcclusion(), false));
+
+    // Reiter-ID bleibt "warenboerse", damit bestehende Welten und Einstellungen passen
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("warenboerse", () -> CreativeModeTab.builder()
-            .title(Component.literal("Warenbörse"))
+            .title(Component.literal("Crowns Core"))
             .icon(() -> new ItemStack(INVENTAR.get()))
             .displayItems((p, out) -> ALLE.forEach(i -> out.accept(i.get())))
             .build());

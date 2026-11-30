@@ -245,6 +245,35 @@ Auflösung eines normalen Umhangs (512 × 256), Wappen und Schrift bleiben schar
   schickt jede Textur nur einmal pro Spieler und danach nur noch Änderungen.
   Elytren und die Skin-Einstellung „Umhang aus“ werden beachtet.
 
+## Gericht (`/gericht`, Richterpult, Rednerpult)
+
+Verhandlungen laufen im Spiel und gleichzeitig im **Bühnenkanal** des Gerichts im Discord.
+Der Richter bestimmt im Spiel, wer spricht, der Bot holt diese Leute im Discord auf die
+Bühne (Sprecher) und schickt sie danach zurück ins Publikum. IGN und Discord-Name kommen aus
+der Verknüpfung (`/verknuepfen` im Discord, `/discord verknuepfen <Code>` im Spiel).
+
+- **Richter:** Admins ernennen sie mit `/gericht richter ernennen <Spieler>`, Admins dürfen
+  immer richten.
+- **Richterpult** (Block): Rechtsklick öffnet für Richter die Oberfläche. Dort wird die
+  Verhandlung mit Titel eröffnet und geschlossen. Die Liste zeigt alle auf der Discord-Bühne und
+  alle Wortmeldungen mit IGN und Discord-Name, dazu Knöpfe **Wort geben**, **Wort nehmen** und
+  **Allen das Wort nehmen**. Änderungen aus dem Discord (jemand kommt dazu, hebt die Hand)
+  erscheinen sofort. Ohne Block geht dasselbe mit `/gericht pult`.
+- **Rednerpult** (Block): Rechtsklick meldet sich zu Wort, Richter bekommen eine Meldung mit
+  Knopf **[Wort geben]**. Schleichen + Rechtsklick zieht die Meldung zurück oder gibt das Wort
+  ab. Im Discord zählt Hand heben auf der Bühne genauso als Wortmeldung.
+- **Eröffnen** startet die Bühne im Discord mit dem Titel als Thema, meldet es allen im Spiel
+  und im Gerichtskanal, der Richter selbst bekommt das Wort. **Schließen** beendet die Bühne.
+- Wer nicht verknüpft ist oder nicht auf der Bühne ist, kann kein Wort bekommen. Das Pult
+  zeigt das an.
+
+**Einrichtung im Discord:** einen Bühnenkanal (Stage) anlegen und seine ID in
+`[discordbot] kanalGerichtBuehne` eintragen. Der Bot braucht in diesem Kanal die Rechte
+*Kanäle verwalten*, *Mitglieder stummschalten* und *Mitglieder verschieben*. Den Intent für
+Sprachstatus fordert der Bot selbst an, sobald der Kanal gesetzt ist (nach `/discord neustart`
+oder Serverneustart). Rezepte: Richterpult aus Lesepult, Goldbarren, Schwarzeichenstufen und
+-brettern, Rednerpult aus Lesepult und einer Schwarzeichenstufe.
+
 ## Crowns-Menü (Taste K, `/cccore menue`)
 
 Alle Befehle gibt es auch als Oberfläche. Die Taste **K** (in den Steuerungs-Einstellungen
@@ -616,6 +645,9 @@ Er baut mit `/cctest boersedemo` eine Ausstellung und Beispielaufträge und legt
 `run/screenshots/boerse_*.png` ab (Anschlüsse, Oberfläche, Preiswahl, Handbuch, Ponder).
 Flywheel und Registrate für Create holt der Client aus dem Create-Jar. Weitere Suiten:
 `/cctest boerse`, `/cctest boerselager` (ME, QIO, Create mit den echten Mods).
+
+Client-Test des Gerichts mit Screenshots: `./gradlew runClient -PboerseTest -PgerichtTest -PquickPlay=127.0.0.1:<Port>`
+(baut mit `/cctest gerichtdemo` einen Gerichtssaal mit gespielter Discord-Bühne). Suite: `/cctest gericht`.
 
 Client-Test des Crowns-Menüs: `./gradlew runClient -PboerseTest -PmenueTest -PquickPlay=127.0.0.1:<Port>`
 (als Admin): prüft, dass jeder Befehl der Liste im Menü steht, Vorschläge, Ausführen mit

@@ -18,6 +18,7 @@ public final class CrownsConfig {
     public static final ForgeConfigSpec.ConfigValue<String> BOT_GUILD;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_KRIEGSNEWS;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_GERICHT;
+    public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_GERICHT_BUEHNE;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_AKTIVITAET;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_NEWS;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_ANTRAEGE;
@@ -189,6 +190,8 @@ public final class CrownsConfig {
         BOT_GUILD = b.comment("ID des Discord-Servers").define("server", "");
         BOT_KANAL_KRIEGSNEWS = b.comment("Kanal fuer Kriegsnachrichten").define("kanalKriegsnews", "");
         BOT_KANAL_GERICHT = b.comment("Kanal fuer Akten und Vertraege").define("kanalGericht", "");
+        BOT_KANAL_GERICHT_BUEHNE = b.comment("Buehnenkanal (Stage) des Gerichts: Richter im Spiel holen Leute dort auf die Buehne.",
+                "Der Bot braucht in diesem Kanal: Kanaele verwalten, Mitglieder stummschalten, Mitglieder verschieben").define("kanalGerichtBuehne", "");
         BOT_KANAL_AKTIVITAET = b.comment("Kanal fuer den Wochenbericht und Pausen").define("kanalAktivitaet", "");
         BOT_KANAL_NEWS = b.comment("Kanal fuer allgemeine Meldungen, leer = Kriegsnachrichten").define("kanalNews", "");
         BOT_KANAL_ANTRAEGE = b.comment("Kanal fuer Stadtantraege mit Knoepfen (nur Admins sollten ihn sehen), leer = News").define("kanalAntraege", "");

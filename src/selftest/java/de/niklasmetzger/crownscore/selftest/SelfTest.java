@@ -128,7 +128,16 @@ public class SelfTest {
         })).then(Commands.literal("boerselager").executes(ctx -> {
             boerselager(ctx.getSource().getServer());
             return 1;
-        })).then(Commands.literal("boersedemo").executes(ctx -> {
+        })).then(Commands.literal("gericht").executes(ctx -> {
+            gericht(ctx.getSource().getServer());
+            return 1;
+        })).then(Commands.literal("gerichtdemo").executes(ctx -> {
+            gerichtDemo(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException(), false);
+            return 1;
+        }).then(Commands.literal("oeffnen").executes(ctx -> {
+            gerichtDemo(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException(), true);
+            return 1;
+        }))).then(Commands.literal("boersedemo").executes(ctx -> {
             boerseDemo(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException(), false);
             return 1;
         }).then(Commands.literal("oeffnen").executes(ctx -> {
@@ -872,6 +881,181 @@ public class SelfTest {
             for (int i = 0; i < c.getContainerSize(); i++) if (c.getItem(i).is(item)) n += c.getItem(i).getCount();
         }
         return n;
+    }
+
+    /** Ausstellung fuer Screenshots: Richterpulte, Rednerpult, laufende Verhandlung mit Beispiel-Teilnehmern (ohne echten Bot). */
+    private void gerichtDemo(MinecraftServer srv, net.minecraft.server.level.ServerPlayer admin, boolean oeffnen) {
+        server = srv;
+        lvl = srv.overworld();
+        if (oeffnen) {
+            de.niklasmetzger.crownscore.gericht.GerichtService.pult(admin);
+            return;
+        }
+        BlockPos sp = lvl.getSharedSpawnPos();
+        BlockPos g = new BlockPos(sp.getX() + 260, lvl.getMaxBuildHeight() - 60, sp.getZ() + 200);
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) lvl.setChunkForced((g.getX() >> 4) + dx, (g.getZ() >> 4) + dz, true);
+        var luft = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int x = -5; x <= 5; x++) for (int z = -8; z <= 3; z++) {
+            for (int y = 0; y <= 4; y++) lvl.setBlock(g.offset(x, y, z), luft, 2);
+            lvl.setBlock(g.offset(x, -1, z), ((x + z) % 2 == 0 ? net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS
+                    : net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS).defaultBlockState(), 2);
+        }
+        var fac = net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
+        // Richterbank: drei Pulte nebeneinander, Vorderseite zum Saal (Norden), dahinter eine Stufe
+        for (int x = -1; x <= 1; x++) {
+            lvl.setBlock(g.offset(x, 0, 0), de.niklasmetzger.crownscore.boerse.BoerseRegistry.RICHTERPULT.get().defaultBlockState()
+                    .setValue(fac, net.minecraft.core.Direction.NORTH), 3);
+            lvl.setBlock(g.offset(x, 0, 1), net.minecraft.world.level.block.Blocks.DARK_OAK_STAIRS.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.SOUTH), 3);
+        }
+        lvl.setBlock(g.offset(-3, 0, 2), net.minecraft.world.level.block.Blocks.RED_BANNER.defaultBlockState(), 3);
+        lvl.setBlock(g.offset(3, 0, 2), net.minecraft.world.level.block.Blocks.RED_BANNER.defaultBlockState(), 3);
+        // Rednerpult im Saal, der Redner steht davor und schaut zum Richter
+        lvl.setBlock(g.offset(0, 0, -3), de.niklasmetzger.crownscore.boerse.BoerseRegistry.REDNERPULT.get().defaultBlockState()
+                .setValue(fac, net.minecraft.core.Direction.NORTH), 3);
+        lvl.setDayTime(6000);
+        admin.teleportTo(lvl, g.getX() + 2.2, g.getY() + 0.2, g.getZ() - 6.3, 20f, 18f);
+        // Verhandlung mit Beispiel-Teilnehmern, Discord nur gespielt
+        de.niklasmetzger.crownscore.gericht.GerichtService.zuruecksetzen();
+        de.niklasmetzger.crownscore.gericht.GerichtService.buehne = new de.niklasmetzger.crownscore.gericht.GerichtService.Buehne() {
+            public boolean bereit() { return true; }
+            public void starten(String t) { }
+            public void beenden() { }
+            public void sprecher(String id, boolean darf) { }
+            public void melden(String t) { }
+        };
+        CrownsData d = CrownsData.get(server);
+        UUID kl = UUID.nameUUIDFromBytes("demo-hansekaufmann".getBytes()), be = UUID.nameUUIDFromBytes("demo-dogenhaendler".getBytes()),
+                ze = UUID.nameUUIDFromBytes("demo-zeuge".getBytes());
+        server.getProfileCache().add(new GameProfile(kl, "Hansekaufmann"));
+        server.getProfileCache().add(new GameProfile(be, "Dogenhaendler"));
+        server.getProfileCache().add(new GameProfile(ze, "Lotsenmeister"));
+        d.discord.put("900000000000000001", admin.getUUID());
+        d.discord.put("900000000000000002", kl);
+        d.discord.put("900000000000000003", be);
+        d.discord.put("900000000000000004", ze);
+        de.niklasmetzger.crownscore.gericht.GerichtService.buehne(server, "900000000000000001", "Niklas", false, false);
+        de.niklasmetzger.crownscore.gericht.GerichtService.buehne(server, "900000000000000002", "hanse.kaufmann", false, false);
+        de.niklasmetzger.crownscore.gericht.GerichtService.buehne(server, "900000000000000003", "doge_venedig", false, false);
+        de.niklasmetzger.crownscore.gericht.GerichtService.buehne(server, "900000000000000004", "lotse", false, false);
+        de.niklasmetzger.crownscore.gericht.GerichtService.buehne(server, "900000000000000005", "zuschauerin42", false, true);
+        de.niklasmetzger.crownscore.gericht.GerichtService.buehne(server, "900000000000000006", "Kartograf", false, false);
+        de.niklasmetzger.crownscore.gericht.GerichtService.eroeffnen(admin, "Hanse gegen Venedig: Raub einer Kogge vor Lübeck");
+        de.niklasmetzger.crownscore.gericht.GerichtService.wort(admin, "d:900000000000000002", true);
+        var redner = FakePlayerFactory.get(lvl, new GameProfile(be, "Dogenhaendler"));
+        de.niklasmetzger.crownscore.gericht.GerichtService.melden(redner);
+        UUID nurSpiel = UUID.nameUUIDFromBytes("demo-matrose".getBytes());
+        server.getProfileCache().add(new GameProfile(nurSpiel, "Matrose_Jan"));
+        de.niklasmetzger.crownscore.gericht.GerichtService.melden(FakePlayerFactory.get(lvl, new GameProfile(nurSpiel, "Matrose_Jan")));
+    }
+
+    /** Gericht mit Mitschreiber statt Discord-Bot: Richter, Verhandlung, Wort geben/entziehen, Wortmeldungen, Bloecke. */
+    private void gericht(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Gericht");
+        if (a == null) a = FakePlayerFactory.get(lvl, new GameProfile(A_ID, "TestAlpha"));
+        if (b == null) b = FakePlayerFactory.get(lvl, new GameProfile(B_ID, "TestBeta"));
+        final String dA = "333333333333333333", dB = "444444444444444444", dGast = "555555555555555555";
+        final List<String> log = new java.util.ArrayList<>();
+        final var echt = de.niklasmetzger.crownscore.gericht.GerichtService.buehne;
+        step("Aufbau", () -> {
+            de.niklasmetzger.crownscore.gericht.GerichtService.zuruecksetzen();
+            de.niklasmetzger.crownscore.gericht.GerichtService.buehne = new de.niklasmetzger.crownscore.gericht.GerichtService.Buehne() {
+                public boolean bereit() { return true; }
+                public void starten(String t) { log.add("start:" + t); }
+                public void beenden() { log.add("ende"); }
+                public void sprecher(String id, boolean darf) { log.add((darf ? "wort:" : "stumm:") + id); }
+                public void melden(String t) { log.add("melden"); }
+            };
+            CrownsData d = CrownsData.get(server);
+            d.discord.put(dA, A_ID);
+            d.discord.put(dB, B_ID);
+            var gd = de.niklasmetzger.crownscore.gericht.GerichtData.get(server);
+            gd.richter.remove(A_ID);
+            gd.richter.remove(B_ID);
+            check("Gericht: ohne Ernennung kein Richter", !de.niklasmetzger.crownscore.gericht.GerichtService.richter(a), "");
+            String m = de.niklasmetzger.crownscore.gericht.GerichtService.eroeffnen(a, "Test");
+            check("Gericht: Nicht-Richter darf nicht eroeffnen", m.startsWith("§c") && log.isEmpty(), m);
+            gd.richter.add(A_ID);
+            check("Gericht: ernannt = Richter", de.niklasmetzger.crownscore.gericht.GerichtService.richter(a), "");
+            var gd2 = de.niklasmetzger.crownscore.gericht.GerichtData.load(gd.save(new net.minecraft.nbt.CompoundTag()));
+            check("Gericht: Richter werden gespeichert", gd2.richter.contains(A_ID), "");
+            String mel = de.niklasmetzger.crownscore.gericht.GerichtService.melden(b);
+            check("Gericht: ohne Verhandlung keine Wortmeldung", mel.startsWith("§c"), mel);
+        });
+        step("Buehne und Eroeffnen", () -> {
+            de.niklasmetzger.crownscore.gericht.GerichtService.buehne(server, dA, "AlphaDC", false, false);
+            de.niklasmetzger.crownscore.gericht.GerichtService.buehne(server, dB, "BetaDC", false, false);
+            de.niklasmetzger.crownscore.gericht.GerichtService.buehne(server, dGast, "Gast", false, true);
+            String m = de.niklasmetzger.crownscore.gericht.GerichtService.eroeffnen(a, "Anklage gegen Beta");
+            check("Gericht: eroeffnet", m.startsWith("§a") && de.niklasmetzger.crownscore.gericht.GerichtService.offen(), m);
+            check("Gericht: Buehne gestartet mit Titel", log.contains("start:Anklage gegen Beta"), log.toString());
+            check("Gericht: Richter bekommt selbst das Wort", log.contains("wort:" + dA), log.toString());
+            check("Gericht: Meldung in den Gerichtskanal", log.contains("melden"), log.toString());
+            String zweit = de.niklasmetzger.crownscore.gericht.GerichtService.eroeffnen(a, "Noch eine");
+            check("Gericht: nur eine Verhandlung gleichzeitig", zweit.startsWith("§c"), zweit);
+            var e = de.niklasmetzger.crownscore.gericht.GerichtService.eintraege(server);
+            check("Gericht: drei Teilnehmer", e.size() == 3, e.toString());
+            check("Gericht: Sprecher zuerst, mit IGN und Discord-Name", e.get(0).sprecher() && !e.get(0).ign().isEmpty() && e.get(0).discord().equals("AlphaDC"), e.toString());
+            check("Gericht: Hand gehoben = Wortmeldung, unverknuepft ohne IGN", e.get(1).meldung() && e.get(1).ign().isEmpty() && e.get(1).discord().equals("Gast"), e.toString());
+        });
+        step("Wort", () -> {
+            log.clear();
+            String mel = de.niklasmetzger.crownscore.gericht.GerichtService.melden(b);
+            check("Gericht: B meldet sich", mel.startsWith("§a") && de.niklasmetzger.crownscore.gericht.GerichtService.meldungen().contains(B_ID), mel);
+            String doppelt = de.niklasmetzger.crownscore.gericht.GerichtService.melden(b);
+            check("Gericht: nicht doppelt melden", doppelt.startsWith("§7"), doppelt);
+            String nichtRichter = de.niklasmetzger.crownscore.gericht.GerichtService.wort(b, "p:" + B_ID, true);
+            check("Gericht: Nicht-Richter vergibt kein Wort", nichtRichter.startsWith("§c") && log.isEmpty(), nichtRichter);
+            String w = de.niklasmetzger.crownscore.gericht.GerichtService.wort(a, "p:" + B_ID, true);
+            check("Gericht: Wort an B ueber IGN", w.startsWith("§a") && log.contains("wort:" + dB), w + " " + log);
+            check("Gericht: Meldung erledigt", !de.niklasmetzger.crownscore.gericht.GerichtService.meldungen().contains(B_ID), "");
+            check("Gericht: B ist Sprecher", de.niklasmetzger.crownscore.gericht.GerichtService.buehnenTeilnehmer().get(dB).sprecher, "");
+            String g = de.niklasmetzger.crownscore.gericht.GerichtService.wort(a, "d:" + dGast, true);
+            check("Gericht: Wort an Gast ueber Discord-ID", g.startsWith("§a") && log.contains("wort:" + dGast), g);
+            String ab = de.niklasmetzger.crownscore.gericht.GerichtService.zurueckziehen(b);
+            check("Gericht: B gibt das Wort ab", ab.contains("abgegeben") && log.contains("stumm:" + dB), ab);
+            log.clear();
+            String alle = de.niklasmetzger.crownscore.gericht.GerichtService.alleEntziehen(a);
+            check("Gericht: allen ausser dem Richter das Wort nehmen", log.contains("stumm:" + dGast) && !log.contains("stumm:" + dA), alle + " " + log);
+        });
+        step("Nicht auf der Buehne", () -> {
+            log.clear();
+            de.niklasmetzger.crownscore.gericht.GerichtService.buehneVerlassen(server, dB);
+            de.niklasmetzger.crownscore.gericht.GerichtService.melden(b);
+            var e = de.niklasmetzger.crownscore.gericht.GerichtService.eintraege(server);
+            check("Gericht: Meldung im Spiel ohne Buehne steht in der Liste", e.stream().anyMatch(x -> x.schluessel().equals("p:" + B_ID) && x.discord().isEmpty() && x.meldung()), e.toString());
+            String w = de.niklasmetzger.crownscore.gericht.GerichtService.wort(a, "p:" + B_ID, true);
+            check("Gericht: Wort geht nur auf der Buehne", w.contains("nicht auf der Gerichts-Bühne") && log.isEmpty(), w);
+            CrownsData.get(server).discord.remove(dB);
+            String w2 = de.niklasmetzger.crownscore.gericht.GerichtService.wort(a, "p:" + B_ID, true);
+            check("Gericht: ohne Verknuepfung Hinweis", w2.contains("nicht mit Discord verknüpft"), w2);
+            String abl = de.niklasmetzger.crownscore.gericht.GerichtService.ablehnen(a, "p:" + B_ID);
+            check("Gericht: Wortmeldung ablehnen", !de.niklasmetzger.crownscore.gericht.GerichtService.meldungen().contains(B_ID), abl);
+        });
+        step("Schliessen und Bloecke", () -> {
+            log.clear();
+            String m = de.niklasmetzger.crownscore.gericht.GerichtService.schliessen(a);
+            check("Gericht: geschlossen", m.startsWith("§a") && !de.niklasmetzger.crownscore.gericht.GerichtService.offen() && log.contains("ende"), m + " " + log);
+            String w = de.niklasmetzger.crownscore.gericht.GerichtService.wort(a, "d:" + dGast, true);
+            check("Gericht: nach dem Schliessen kein Wort", w.startsWith("§c"), w);
+            var rp = de.niklasmetzger.crownscore.boerse.BoerseRegistry.RICHTERPULT.get();
+            var np = de.niklasmetzger.crownscore.boerse.BoerseRegistry.REDNERPULT.get();
+            check("Gericht: Bloecke registriert", net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(rp).getPath().equals("richterpult")
+                    && net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(np).getPath().equals("rednerpult"), "");
+            check("Gericht: Bloecke haben Items", rp.asItem() != net.minecraft.world.item.Items.AIR && np.asItem() != net.minecraft.world.item.Items.AIR, "");
+            var rezepte = server.getRecipeManager();
+            check("Gericht: Rezepte da", rezepte.byKey(new net.minecraft.resources.ResourceLocation("crownscore", "richterpult")).isPresent()
+                    && rezepte.byKey(new net.minecraft.resources.ResourceLocation("crownscore", "rednerpult")).isPresent(), "");
+            // aufraeumen
+            de.niklasmetzger.crownscore.gericht.GerichtService.zuruecksetzen();
+            de.niklasmetzger.crownscore.gericht.GerichtService.buehne = echt;
+            CrownsData.get(server).discord.remove(dA);
+            de.niklasmetzger.crownscore.gericht.GerichtData.get(server).richter.remove(A_ID);
+        });
     }
 
     private void boerse(MinecraftServer srv) {
