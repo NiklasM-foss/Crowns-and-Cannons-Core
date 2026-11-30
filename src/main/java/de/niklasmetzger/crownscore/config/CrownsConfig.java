@@ -87,6 +87,7 @@ public final class CrownsConfig {
 
     public static final ForgeConfigSpec.BooleanValue BOERSE_AKTIV;
     public static final ForgeConfigSpec.DoubleValue BOERSE_GEBUEHR;
+    public static final ForgeConfigSpec.DoubleValue BOERSE_GEBUEHR_MAX;
     public static final ForgeConfigSpec.IntValue BOERSE_MAX_AUFTRAEGE;
     public static final ForgeConfigSpec.BooleanValue BOERSE_MELDUNG;
     public static final ForgeConfigSpec.BooleanValue BOERSE_DISCORD;
@@ -294,8 +295,11 @@ public final class CrownsConfig {
 
         b.comment("Warenboerse: Angebote und Gesuche ueber Boersen-Anschluesse an Lagern (Truhen, AE2, QIO, Create)").push("boerse");
         BOERSE_AKTIV = b.comment("Warenboerse an").define("aktiv", true);
-        BOERSE_GEBUEHR = b.comment("Gebuehr in Prozent vom Geld eines Abschlusses, geht an die Staatskasse des Verkaeufers (ohne Nation keine Gebuehr)")
+        BOERSE_GEBUEHR = b.comment("Standard-Gebuehr in Prozent vom Geld eines Abschlusses, geht an die Staatskasse des Verkaeufers (ohne Nation keine Gebuehr).",
+                        "Jede Nation kann mit /nation boersengebuehr einen eigenen Satz festlegen.")
                 .defineInRange("gebuehrProzent", 2.0, 0.0, 50.0);
+        BOERSE_GEBUEHR_MAX = b.comment("Hoechstens so viel Prozent darf eine Nation mit /nation boersengebuehr festlegen")
+                .defineInRange("gebuehrMax", 25.0, 0.0, 100.0);
         BOERSE_MAX_AUFTRAEGE = b.comment("Hoechstens so viele offene Auftraege pro Spieler").defineInRange("maxAuftraege", 20, 1, 500);
         BOERSE_MELDUNG = b.comment("Neue Auftraege allen Spielern im Chat melden").define("meldungAnAlle", true);
         BOERSE_DISCORD = b.comment("Neue Auftraege im Discord melden (News-Kanal)").define("discord", true);

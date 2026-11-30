@@ -314,7 +314,7 @@ public class BoerseScreen extends Screen {
             g.drawString(font, font.plainSubstrByWidth(meldung.replaceAll("§[0-9a-fk-or]", ""), W - 16), left + 8, top + H - 12,
                     meldung.startsWith("§c") ? ROT : meldung.startsWith("§a") ? GRUEN : GRAU, false);
         } else if (stand != null && stand.gebuehr() > 0) {
-            g.drawString(font, "Gebühr beim Verkauf: " + geldText(stand.gebuehr()) + " % vom Geld an die Staatskasse", left + 8, top + H - 12, 0xFF707070, false);
+            g.drawString(font, "Gebühr deiner Nation beim Verkauf: " + geldText(stand.gebuehr()) + " % vom Geld an die Staatskasse", left + 8, top + H - 12, 0xFF707070, false);
         }
         if (wahlId != 0) wahl(g, mx, my);
     }

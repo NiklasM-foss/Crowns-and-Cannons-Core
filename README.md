@@ -277,8 +277,12 @@ Ponder-Szene (W über dem Block halten).
   Abholfach. Die Lieferung steckt in einer eigenen Methode, damit später ein Zugsystem sie
   übernehmen kann.
 - **Geld:** Spieler über Money for Everyone, Nationsanschlüsse über die Staatskasse
-  (Staatschef und Beamte). Erlöse für Spieler, die offline sind, gibt es beim Login. Die
-  Gebühr (`gebuehrProzent`) geht an die Staatskasse der Nation des Verkäufers.
+  (Staatschef und Beamte). Erlöse für Spieler, die offline sind, gibt es beim Login.
+- **Gebühr:** Ein Teil vom Geld jedes Verkaufs geht an die Staatskasse der Nation des
+  Verkäufers. Den Satz legt jede Nation selbst fest: `/nation boersengebuehr <Prozent>`
+  (Staatschef), `/nation boersengebuehr standard` nimmt wieder den Server-Standard
+  `gebuehrProzent`. Mehr als `gebuehrMax` (Standard 25 %) geht nicht. Den Satz zeigen
+  `/nation info` und die Börse unten an.
 - **Meldungen:** neue Aufträge im Chat (mit Knopf zum Öffnen) und im Discord, der Ersteller
   bekommt Käufe und Lieferungen gemeldet, offline ins Postfach.
 - **Schutz:** Anschlüsse abbauen darf nur der Besitzer oder ein Admin, fremde Anschlüsse

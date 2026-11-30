@@ -1,6 +1,7 @@
 package de.niklasmetzger.crownscore.nation;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -61,6 +62,11 @@ public final class NationCommand {
                                 .executes(ctx -> wahlmodus(ctx, 0))
                                 .then(Commands.argument("amtszeitTage", IntegerArgumentType.integer(0, 3650))
                                         .executes(ctx -> wahlmodus(ctx, IntegerArgumentType.getInteger(ctx, "amtszeitTage"))))))
+                .then(Commands.literal("boersengebuehr")
+                        .executes(ctx -> boersengebuehr(ctx, null))
+                        .then(Commands.literal("standard").executes(ctx -> boersengebuehr(ctx, -1.0)))
+                        .then(Commands.argument("prozent", DoubleArgumentType.doubleArg(0, 100))
+                                .executes(ctx -> boersengebuehr(ctx, DoubleArgumentType.getDouble(ctx, "prozent")))))
                 // Admin
                 .then(Commands.literal("anlegen")
                         .then(Commands.argument("name", StringArgumentType.string())
@@ -127,6 +133,7 @@ public final class NationCommand {
         }
         Msg.line(ctx.getSource(), " §7Mitglieder (" + n.mitglieder.size() + ", * = Beamter): §f" + String.join(", ", namen));
         Msg.line(ctx.getSource(), " §7Wahlmodus: §f" + n.wahlmodus + (n.amtszeitTage > 0 ? ", Amtszeit " + n.amtszeitTage + " Tage" : ""));
+        Msg.line(ctx.getSource(), " §7Börsengebühr: §f" + gebuehrText(server, n));
         Msg.line(ctx.getSource(), " §7Staatskasse: §f" + Msg.money(d.treasury(n.key()).stand)
                 + (d.treasury(n.key()).schulden() > 0 ? " §c(Schulden " + Msg.money(d.treasury(n.key()).schulden()) + ")" : ""));
         List<War> wars = d.activeWarsOf(n.key());
@@ -274,6 +281,34 @@ public final class NationCommand {
         n.amtszeitTage = amtszeit;
         d.setDirty();
         Msg.ok(ctx.getSource(), n.name + ": Wahlmodus " + modus + (amtszeit > 0 ? ", Amtszeit " + amtszeit + " Tage" : ""));
+        return 1;
+    }
+
+    static String gebuehrText(MinecraftServer server, Nation n) {
+        String satz = Msg.money(de.niklasmetzger.crownscore.boerse.BoerseService.gebuehrSatz(server, n.key())) + " %";
+        return n.boersenGebuehr < 0 ? satz + " (Server-Standard)" : satz;
+    }
+
+    /** Gebuehr der Warenboerse fuer Verkaeufer der eigenen Nation: ansehen (null), Standard (-1) oder Prozent. */
+    private static int boersengebuehr(CommandContext<CommandSourceStack> ctx, Double prozent) throws CommandSyntaxException {
+        ServerPlayer p = CommandUtil.player(ctx);
+        CrownsData d = CommandUtil.data(ctx);
+        Nation n = CommandUtil.own(ctx.getSource(), d, p);
+        if (n == null) return 0;
+        MinecraftServer server = ctx.getSource().getServer();
+        if (prozent == null) {
+            Msg.info(ctx.getSource(), n.name + ": Börsengebühr " + gebuehrText(server, n) + " vom Geld jedes Verkaufs an die Staatskasse.");
+            return 1;
+        }
+        if (!CommandUtil.chef(ctx.getSource(), n, p)) return 0;
+        double max = de.niklasmetzger.crownscore.config.CrownsConfig.BOERSE_GEBUEHR_MAX.get();
+        if (prozent > max) {
+            Msg.err(ctx.getSource(), "Höchstens " + Msg.money(max) + " % sind erlaubt.");
+            return 0;
+        }
+        n.boersenGebuehr = prozent < 0 ? -1 : Math.round(prozent * 100) / 100.0;
+        d.setDirty();
+        Msg.ok(ctx.getSource(), n.name + ": Börsengebühr jetzt " + gebuehrText(server, n) + ".");
         return 1;
     }
 

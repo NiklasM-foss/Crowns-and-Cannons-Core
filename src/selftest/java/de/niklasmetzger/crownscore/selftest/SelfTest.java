@@ -950,6 +950,23 @@ public class SelfTest {
                     de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.annehmen(id[0], 1, 0));
             check("Boerse: eigenen Auftrag nicht annehmen", selbst.contains("eigener"), selbst);
         });
+        step("Gebuehr pro Nation", () -> {
+            Nation na = CrownsData.get(server).nations.get(nkA);
+            double std = de.niklasmetzger.crownscore.config.CrownsConfig.BOERSE_GEBUEHR.get();
+            double max = de.niklasmetzger.crownscore.config.CrownsConfig.BOERSE_GEBUEHR_MAX.get();
+            check("Boerse: ohne eigenen Satz Server-Standard", Math.abs(de.niklasmetzger.crownscore.boerse.BoerseService.gebuehrSatz(server, nkA) - Math.min(std, max)) < 1e-9, "");
+            na.boersenGebuehr = 7.5;
+            check("Boerse: eigener Satz der Nation", Math.abs(de.niklasmetzger.crownscore.boerse.BoerseService.gebuehrSatz(server, nkA) - Math.min(7.5, max)) < 1e-9,
+                    String.valueOf(de.niklasmetzger.crownscore.boerse.BoerseService.gebuehrSatz(server, nkA)));
+            check("Boerse: andere Nation unberuehrt", Math.abs(de.niklasmetzger.crownscore.boerse.BoerseService.gebuehrSatz(server, nkB) - Math.min(std, max)) < 1e-9, "");
+            na.boersenGebuehr = 1000;
+            check("Boerse: Satz hoechstens gebuehrMax", de.niklasmetzger.crownscore.boerse.BoerseService.gebuehrSatz(server, nkA) <= max + 1e-9, "");
+            check("Boerse: ohne Nation keine Gebuehr", de.niklasmetzger.crownscore.boerse.BoerseService.gebuehrSatz(server, null) == 0, "");
+            var nbt = Nation.fromNbt(na.toNbt());
+            check("Boerse: Satz wird gespeichert", nbt.boersenGebuehr == 1000, String.valueOf(nbt.boersenGebuehr));
+            na.boersenGebuehr = -1;
+            check("Boerse: alte Spielstaende ohne Satz = Standard", Nation.fromNbt(new net.minecraft.nbt.CompoundTag()).boersenGebuehr == -1, "");
+        });
         step("Gesuch und liefern", () -> {
             var bd = de.niklasmetzger.crownscore.boerse.BoerseData.get(server);
             String m = de.niklasmetzger.crownscore.boerse.BoerseService.ausfuehren(b, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 1, 0, true, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT), 16, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD), 3))));

@@ -7,14 +7,14 @@
   - **Gesuche:** angeben, was man sucht und was man dafür gibt.
   - Was man gibt, liegt bis zum Abschluss in Treuhand, damit nichts fehlen kann. Beim Abschluss gehen Ware und Gegenleistung direkt von Lager zu Lager, was nicht passt, landet im Abholfach.
   - Jeder neue Auftrag wird allen im Chat und im Discord gemeldet, der Ersteller bekommt Bescheid, wenn jemand kauft oder liefert (offline im Postfach).
-  - Staatschef und Beamte handeln mit einem Nationsanschluss aus der Staatskasse. Eine einstellbare Gebühr (Standard 2 %) vom Geld geht an die Staatskasse des Verkäufers.
+  - Staatschef und Beamte handeln mit einem Nationsanschluss aus der Staatskasse. Ein Teil vom Geld geht als Gebühr an die Staatskasse des Verkäufers. Den Satz legt jede Nation selbst fest (`/nation boersengebuehr <Prozent>`, Staatschef), sonst gilt der Server-Standard von 2 %.
 - **Börsenanschlüsse** (Kreativ-Reiter „Warenbörse“):
   - **Börsenanschluss:** Truhen, Fässer, Iron Chests, Storage Drawers, Mekanism-Behälter, aufgestellte Backpacks.
   - **ME-Börsenanschluss:** das ganze AE2-Netz (braucht Strom und einen Kanal), mit Seite im AE2-Handbuch.
   - **QIO-Börsenanschluss:** die ganze QIO-Frequenz von Mekanism (eigene oder öffentliche).
   - **Create-Börsenanschluss:** das Create-Lagernetz über einen eigenen Stock Link, ohne Create Stock Bridge, mit Ponder-Szene.
   - Die Anschlüsse nutzen die Texturen der jeweiligen Mod. Rezepte passend zur Stufe der Mod.
-- `/boerse` öffnet die Börse ohne Lager. Config `[boerse]`: `aktiv`, `gebuehrProzent`, `maxAuftraege`, `meldungAnAlle`, `discord`.
+- `/boerse` öffnet die Börse ohne Lager. Config `[boerse]`: `aktiv`, `gebuehrProzent` (Standard für Nationen ohne eigenen Satz), `gebuehrMax` (Obergrenze für Nationen), `maxAuftraege`, `meldungAnAlle`, `discord`.
 - **Wichtig für das Update:** Neue Blöcke und ein neues Netzwerkprotokoll, Clients brauchen 1.11.0.
 
 ## 1.10.0

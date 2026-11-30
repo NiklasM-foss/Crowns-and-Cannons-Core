@@ -26,6 +26,7 @@
 /nation rauswerfen <Spieler>	CHEF	Einen Bürger aus der Nation entfernen.
 /nation beamter <Spieler>	CHEF	Beamtenstatus vergeben oder wieder entziehen.
 /nation wahlmodus <KEINE|DIREKT|PARLAMENT> [Amtszeit]	CHEF	Legt fest, ob und wie die Nation wählt. Amtszeit in Tagen.
+/nation boersengebuehr [Prozent|standard]	CHEF	Gebühr der Warenbörse für Verkäufer der Nation, geht in die Staatskasse. Ohne Angabe zeigt es den aktuellen Satz, standard nimmt wieder den Server-Standard.
 /nation anlegen <Name> <Kürzel>	ADMIN	Neue Nation anlegen.
 /nation loeschen <Land>	ADMIN	Nation mit allen Daten löschen.
 /nation staatschef <Land> <Spieler>	ADMIN	Staatschef einsetzen.

@@ -120,7 +120,7 @@ public final class BoerseService {
         String an = be == null ? "" : (be.nation.isEmpty() ? "Anschluss von " + be.besitzerName : "Anschluss der Nation " + nationName(p.server, be.nation))
                 + ": " + (lager == null ? "?" : lager.beschreibung());
         CcNetwork.send(p, new BoerseNetz.Stand(oeffnen, an, lager != null && lager.bereit(), kontoName(p.server, konto), kontostand(p, konto),
-                CrownsConfig.BOERSE_GEBUEHR.get(), bestand, auftraege, fach, meldung));
+                gebuehrSatz(p.server, nationVon(p.server, konto)), bestand, auftraege, fach, meldung));
     }
 
     /** Gehoert der Auftrag dem Spieler (eigenes Konto oder Nation, fuer die er handeln darf)? */
@@ -267,7 +267,7 @@ public final class BoerseService {
         if (pr.geld() > 0) {
             double summe = pr.geld() * n;
             String nation = nationVon(p.server, verkaeufer);
-            if (nation != null) gebuehr = Math.round(summe * CrownsConfig.BOERSE_GEBUEHR.get()) / 100.0;
+            if (nation != null) gebuehr = Math.round(summe * gebuehrSatz(p.server, nation)) / 100.0;
             zahlen(p.server, verkaeufer, summe - gebuehr);
             if (gebuehr > 0) TreasuryService.credit(CrownsData.get(p.server), nation, gebuehr);
         }
@@ -402,6 +402,14 @@ public final class BoerseService {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    /** Gebuehr in Prozent fuer Verkaeufer der Nation: eigener Satz der Nation oder Server-Standard, hoechstens gebuehrMax. */
+    public static double gebuehrSatz(MinecraftServer server, String nationKey) {
+        if (nationKey == null) return 0;
+        Nation n = CrownsData.get(server).nations.get(nationKey);
+        double satz = n != null && n.boersenGebuehr >= 0 ? n.boersenGebuehr : CrownsConfig.BOERSE_GEBUEHR.get();
+        return Math.min(satz, CrownsConfig.BOERSE_GEBUEHR_MAX.get());
     }
 
     /** Nation, an deren Staatskasse die Gebuehr eines Verkaeufers geht (null = keine). */

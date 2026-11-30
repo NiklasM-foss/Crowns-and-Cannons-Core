@@ -29,6 +29,8 @@ public class Nation {
     /** Nationen (Schluessel), die die Wegsteine dieser Nation nutzen duerfen. */
     public final Set<String> wegsteinFreigaben = new LinkedHashSet<>();
     public long gegruendet;
+    /** Gebuehr der Warenboerse in Prozent fuer Verkaeufer dieser Nation, -1 = Server-Standard. */
+    public double boersenGebuehr = -1;
     /** Stammland auf der Weltkarte (Natural-Earth-Code wie DEU), leer = keins. */
     public String land = "";
     /** Alle Laender der Weltkarte, die diese Nation haelt: das Stammland plus Eroberungen. */
@@ -96,6 +98,7 @@ public class Nation {
         t.putInt("amtszeitTage", amtszeitTage);
         t.put("wegsteinFreigaben", NbtUtil.strings(wegsteinFreigaben));
         t.putLong("gegruendet", gegruendet);
+        t.putDouble("boersenGebuehr", boersenGebuehr);
         t.putString("land", land == null ? "" : land);
         t.put("laender", NbtUtil.strings(laender));
         NbtUtil.putUuid(t, "staat", staat);
@@ -115,6 +118,7 @@ public class Nation {
         n.amtszeitTage = t.getInt("amtszeitTage");
         n.wegsteinFreigaben.addAll(NbtUtil.stringSet(t, "wegsteinFreigaben"));
         n.gegruendet = t.getLong("gegruendet");
+        n.boersenGebuehr = t.contains("boersenGebuehr") ? t.getDouble("boersenGebuehr") : -1;
         n.land = t.getString("land");
         n.laender.addAll(NbtUtil.stringSet(t, "laender"));
         if (!t.contains("laender") && !n.land.isEmpty()) n.laender.add(n.land); // nur Spielstaende vor den Eroberungen
