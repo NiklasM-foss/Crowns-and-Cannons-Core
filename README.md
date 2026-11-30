@@ -323,7 +323,12 @@ Ponder-Szene (W über dem Block halten).
 - **Angebot:** Ware aus dem Lager wählen (mit Anzeige, wie viel man hat), Menge pro Los,
   Anzahl Lose und bis zu drei Preise zur Wahl, je Geld und/oder ein Gegenstand. Der Käufer
   wählt beim Kauf einen Preis.
-- **Gesuch:** gesuchte Ware und genau eine Gegenleistung.
+- **Gesuch:** gesuchte Ware und genau eine Gegenleistung. Die Auswahl enthält alle Varianten
+  wie im Kreativ-Inventar, also auch jedes Verzauberungsbuch je Stufe und alle Tränke. Die Suche
+  findet deutsche Namen und englische IDs („mending“, „sharpness“).
+- **Passende Stücke:** Beim Liefern und Bezahlen zählt jedes Stück mit gleichem Gegenstand und
+  gleichen Verzauberungen. Reparaturkosten vom Amboss und die Reihenfolge der Verzauberungen
+  sind egal, der Empfänger bekommt das echte Stück.
 - **Treuhand:** Was der Ersteller gibt, wird beim Erstellen aus Lager oder Konto genommen
   und beim Zurückziehen zurückgegeben. Der Abschluss kann deshalb nicht an fehlender Ware
   scheitern.

@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.List;
 
 /**
  * Screenshots der Warenboerse: nur mit -Dcrownscore.boerse=1 (./gradlew runClient -PboerseTest). Baut ueber
@@ -99,6 +100,23 @@ public final class BoerseShot {
                 mc.setScreen(new BoerseScreen());
             }
             case 400 -> shot(mc, "boerse_neu.png");
+            case 402 -> {
+                // Gesuch nach einem bestimmten Verzauberungsbuch: Auswahl aus allen Varianten
+                setze("reiter", 3);
+                setze("neuGesuch", true);
+                setze("pickerZiel", 0);
+                setze("sPicker", "mending");
+                setze("neuWare", net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
+                        new net.minecraft.world.item.enchantment.EnchantmentInstance(net.minecraft.world.item.enchantment.Enchantments.MENDING, 1)));
+                mc.setScreen(new BoerseScreen());
+                Method m = BoerseScreen.class.getDeclaredMethod("auswahl");
+                m.setAccessible(true);
+                List<?> l = (List<?>) m.invoke(mc.screen);
+                long buecher = l.stream().filter(x -> ((BoerseNetz.Posten) x).item().is(Items.ENCHANTED_BOOK)
+                        && !net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(((BoerseNetz.Posten) x).item()).isEmpty()).count();
+                LOG.info("[CCTEST] {} Auswahl hat Verzauberungsbuecher ({})", buecher > 0 ? "PASS" : "FAIL", buecher);
+            }
+            case 408 -> shot(mc, "boerse_buch.png");
             case 410 -> {
                 // Preiswahl beim Kauf: erstes Angebot mit mehreren Preisen
                 setze("reiter", 0);

@@ -1197,6 +1197,41 @@ public class SelfTest {
                             new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(1, net.minecraft.world.item.ItemStack.EMPTY, 0), new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(2, net.minecraft.world.item.ItemStack.EMPTY, 0))));
             check("Boerse: Gesuch nur mit einem Preis", g2.contains("nur eine Gegenleistung"), g2);
         });
+        step("Verzauberungsbuch", () -> {
+            var bd = de.niklasmetzger.crownscore.boerse.BoerseData.get(server);
+            var mending = net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
+                    new net.minecraft.world.item.enchantment.EnchantmentInstance(net.minecraft.world.item.enchantment.Enchantments.MENDING, 1));
+            var schaerfe = net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
+                    new net.minecraft.world.item.enchantment.EnchantmentInstance(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 5));
+            // Buch aus dem Amboss: gleiche Verzauberung, aber Reparaturkosten
+            var ambossBuch = mending.copy();
+            ambossBuch.getOrCreateTag().putInt("RepairCost", 1);
+            check("Boerse: Amboss-Buch passt zum gesuchten", de.niklasmetzger.crownscore.boerse.BoerseNetz.passt(mending, ambossBuch), "");
+            check("Boerse: anderes Buch passt nicht", !de.niklasmetzger.crownscore.boerse.BoerseNetz.passt(mending, schaerfe), "");
+            var stufe2 = net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
+                    new net.minecraft.world.item.enchantment.EnchantmentInstance(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 4));
+            check("Boerse: andere Stufe passt nicht", !de.niklasmetzger.crownscore.boerse.BoerseNetz.passt(schaerfe, stufe2), "");
+            check("Boerse: Name zeigt die Verzauberung", de.niklasmetzger.crownscore.boerse.BoerseNetz.anzeige(mending).getString().contains("("), de.niklasmetzger.crownscore.boerse.BoerseNetz.anzeige(mending).getString());
+            var ca = (net.minecraft.world.Container) lvl.getBlockEntity(truheA);
+            ca.setItem(21, ambossBuch.copy());
+            ca.setItem(22, schaerfe.copy());
+            de.niklasmetzger.crownscore.treasury.TreasuryService.credit(CrownsData.get(server), nkB, 50);
+            double vorA = kasse.apply(nkA);
+            String m = de.niklasmetzger.crownscore.boerse.BoerseService.ausfuehren(b, new de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion(de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.ERSTELLEN, 0, 1, 0, true,
+                    mending.copy(), 1, java.util.List.of(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(30, net.minecraft.world.item.ItemStack.EMPTY, 0))));
+            check("Boerse: Gesuch nach Reparatur-Buch", m.contains("steht an der Börse"), m);
+            long gid = bd.nextId - 1;
+            String l = de.niklasmetzger.crownscore.boerse.BoerseService.ausfuehren(a, de.niklasmetzger.crownscore.boerse.BoerseNetz.Aktion.annehmen(gid, 1, 0));
+            check("Boerse: Amboss-Buch geliefert", l.contains("Geliefert"), l);
+            check("Boerse: Reparatur-Buch weg, Schaerfe-Buch bleibt", ca.getItem(21).isEmpty() && ca.getItem(22).is(net.minecraft.world.item.Items.ENCHANTED_BOOK), ca.getItem(21) + " " + ca.getItem(22));
+            var cb = (net.minecraft.world.Container) lvl.getBlockEntity(truheB);
+            boolean angekommen = false;
+            for (int i = 0; i < cb.getContainerSize(); i++) {
+                if (de.niklasmetzger.crownscore.boerse.BoerseNetz.passt(mending, cb.getItem(i))) angekommen = true;
+            }
+            check("Boerse: B hat das Reparatur-Buch", angekommen, "");
+            check("Boerse: A bekommt 30", Math.abs(kasse.apply(nkA) - (vorA + 30)) < 0.01, kasse.apply(nkA) + " statt " + (vorA + 30));
+        });
         step("Zurueckziehen und Abholfach", () -> {
             var bd = de.niklasmetzger.crownscore.boerse.BoerseData.get(server);
             // Truhe von A voll machen, damit die Rueckgabe ins Abholfach geht

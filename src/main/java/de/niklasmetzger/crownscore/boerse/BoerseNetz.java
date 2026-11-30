@@ -1,13 +1,55 @@
 package de.niklasmetzger.crownscore.boerse;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** Nachrichten zwischen der Oberflaeche der Warenboerse und dem Server. Gegenstaende gehen immer als Einzelstueck plus long. */
 public final class BoerseNetz {
+    /**
+     * Passt ein vorhandenes Stueck zu einem gewuenschten? Gleicher Gegenstand, gleiche Verzauberungen (Reihenfolge egal)
+     * und gleiche uebrige Daten. Reparaturkosten vom Amboss zaehlen nicht, sonst passt ein kombiniertes Buch nie.
+     */
+    public static boolean passt(ItemStack gewollt, ItemStack da) {
+        if (gewollt.isEmpty() || da.isEmpty() || !gewollt.is(da.getItem())) return false;
+        if (ItemStack.isSameItemSameTags(gewollt, da)) return true;
+        if (!EnchantmentHelper.getEnchantments(gewollt).equals(EnchantmentHelper.getEnchantments(da))) return false;
+        return rest(gewollt).equals(rest(da));
+    }
+
+    private static CompoundTag rest(ItemStack s) {
+        CompoundTag t = s.getTag() == null ? new CompoundTag() : s.getTag().copy();
+        t.remove("RepairCost");
+        t.remove("Enchantments");
+        t.remove("StoredEnchantments");
+        return t;
+    }
+
+    /** Name mit Verzauberungen, z.B. "Verzaubertes Buch (Reparatur)". Uebersetzbar, jeder Client zeigt seine Sprache. */
+    public static MutableComponent anzeige(ItemStack s) {
+        MutableComponent c = s.getHoverName().copy();
+        var e = EnchantmentHelper.getEnchantments(s);
+        if (e.isEmpty() || (s.hasCustomHoverName() && !s.is(Items.ENCHANTED_BOOK))) return c;
+        c.append(" (");
+        boolean erst = true;
+        for (var x : e.entrySet()) {
+            if (!erst) c.append(", ");
+            erst = false;
+            Enchantment en = x.getKey();
+            c.append(Component.translatable(en.getDescriptionId()));
+            if (en.getMaxLevel() > 1 || x.getValue() > 1) c.append(" ").append(Component.translatable("enchantment.level." + x.getValue()));
+        }
+        return c.append(")");
+    }
+
     private BoerseNetz() {}
 
     public record Posten(ItemStack item, long anzahl) {}

@@ -244,15 +244,16 @@ public final class BoerseService {
         double gibGeld = angebot ? pr.geld() * n : 0;
         if (!gibItem.isEmpty()) {
             if (lager == null || !lager.bereit()) return "§cDafür brauchst du einen Börsen-Anschluss mit Lager (Rechtsklick auf den Anschluss).";
-            long da = lager.entnehmen(gibItem, gibAnzahl, true);
+            long da = verfuegbar(lager, gibItem);
             if (da < gibAnzahl) return "§cIm Lager sind nur " + da + " " + name(gibItem) + ", du brauchst " + gibAnzahl + ".";
         }
         if (gibGeld > 0 && kontostand(p, konto) + 1e-9 < gibGeld) return "§cAuf dem Konto fehlen " + Msg.money(gibGeld - kontostand(p, konto)) + ".";
         if (gibGeld > 0 && !abbuchen(p, konto, gibGeld)) return "§cDas Geld konnte nicht abgebucht werden.";
+        // Die wirklich entnommenen Stuecke (passend, aber z.B. mit Reparaturkosten) gehen so an den Empfaenger
+        List<BoerseData.Posten> genommen = List.of();
         if (!gibItem.isEmpty()) {
-            long raus = lager.entnehmen(gibItem, gibAnzahl, false);
-            if (raus < gibAnzahl) {
-                lager.einlagern(gibItem, raus, false);
+            genommen = entnehmenPassend(lager, gibItem, gibAnzahl);
+            if (genommen == null) {
                 if (gibGeld > 0) zahlen(p.server, konto, gibGeld);
                 return "§cDas Lager hat sich geändert, bitte noch einmal.";
             }
@@ -261,8 +262,13 @@ public final class BoerseService {
         // Waren: Verkaeufer -> Kaeufer
         String kaeufer = angebot ? konto : a.konto, kaeuferAdresse = angebot ? adresse : a.anschluss;
         String verkaeufer = angebot ? a.konto : konto, verkaeuferAdresse = angebot ? a.anschluss : adresse;
-        liefern(p.server, kaeufer, kaeuferAdresse, a.ware, (long) a.menge * n);
-        if (pr.mitItem()) liefern(p.server, verkaeufer, verkaeuferAdresse, pr.item(), (long) pr.menge() * n);
+        if (angebot) {
+            liefern(p.server, kaeufer, kaeuferAdresse, a.ware, (long) a.menge * n);
+            for (BoerseData.Posten x : genommen) liefern(p.server, verkaeufer, verkaeuferAdresse, x.proto, x.anzahl);
+        } else {
+            for (BoerseData.Posten x : genommen) liefern(p.server, kaeufer, kaeuferAdresse, x.proto, x.anzahl);
+            if (pr.mitItem()) liefern(p.server, verkaeufer, verkaeuferAdresse, pr.item(), (long) pr.menge() * n);
+        }
         double gebuehr = 0;
         if (pr.geld() > 0) {
             double summe = pr.geld() * n;
@@ -437,7 +443,40 @@ public final class BoerseService {
     // ---- Meldungen -------------------------------------------------------------
 
     static String name(ItemStack s) {
-        return s.getHoverName().getString();
+        return BoerseNetz.anzeige(s).getString();
+    }
+
+    /** Wie viele zum gewuenschten Gegenstand passende Stuecke im Lager liegen (siehe BoerseNetz.passt). */
+    static long verfuegbar(Lager lager, ItemStack gewollt) {
+        long n = 0;
+        for (BoerseData.Posten x : lager.bestand()) if (BoerseNetz.passt(gewollt, x.proto)) n += x.anzahl;
+        return n;
+    }
+
+    /**
+     * Entnimmt anzahl passende Stuecke, genau gleiche zuerst. Gibt die entnommenen Posten zurueck, oder null, wenn es
+     * nicht reichte (dann ist alles zurueckgelegt).
+     */
+    static List<BoerseData.Posten> entnehmenPassend(Lager lager, ItemStack gewollt, long anzahl) {
+        List<BoerseData.Posten> kandidaten = new ArrayList<>();
+        for (BoerseData.Posten x : lager.bestand()) if (BoerseNetz.passt(gewollt, x.proto)) kandidaten.add(x);
+        kandidaten.sort((x, y) -> Boolean.compare(!ItemStack.isSameItemSameTags(gewollt, x.proto), !ItemStack.isSameItemSameTags(gewollt, y.proto)));
+        List<BoerseData.Posten> genommen = new ArrayList<>();
+        long rest = anzahl;
+        for (BoerseData.Posten x : kandidaten) {
+            if (rest <= 0) break;
+            long raus = lager.entnehmen(x.proto, Math.min(rest, x.anzahl), false);
+            if (raus > 0) {
+                BoerseData.Posten g = new BoerseData.Posten(x.proto.copyWithCount(1), raus);
+                genommen.add(g);
+                rest -= raus;
+            }
+        }
+        if (rest > 0) {
+            for (BoerseData.Posten g : genommen) lager.einlagern(g.proto, g.anzahl, false);
+            return null;
+        }
+        return genommen;
     }
 
     static String beschreibung(Auftrag a) {
@@ -454,7 +493,7 @@ public final class BoerseService {
     /** Wie {@link #beschreibung}, aber mit uebersetzbaren Gegenstandsnamen fuer den Chat. */
     static MutableComponent beschreibungText(Auftrag a) {
         MutableComponent c = Component.literal("§7" + (a.typ == Auftrag.Typ.ANGEBOT ? "bietet " : "sucht ") + a.menge + "× ");
-        c.append(a.ware.getHoverName().copy().withStyle(net.minecraft.ChatFormatting.WHITE));
+        c.append(BoerseNetz.anzeige(a.ware).withStyle(net.minecraft.ChatFormatting.WHITE));
         c.append(Component.literal("§7" + (a.typ == Auftrag.Typ.ANGEBOT ? " für " : ", zahlt ")));
         for (int i = 0; i < a.preise.size(); i++) {
             BoerseNetz.Preis pr = a.preise.get(i);
@@ -463,7 +502,7 @@ public final class BoerseService {
             if (pr.geld() > 0 && pr.mitItem()) c.append(Component.literal("§7 + "));
             if (pr.mitItem()) {
                 c.append(Component.literal("§f" + pr.menge() + "× "));
-                c.append(pr.item().getHoverName().copy().withStyle(net.minecraft.ChatFormatting.WHITE));
+                c.append(BoerseNetz.anzeige(pr.item()).withStyle(net.minecraft.ChatFormatting.WHITE));
             }
         }
         if (a.loseGesamt > 1) c.append(Component.literal("§7 (" + a.loseGesamt + " Lose)"));

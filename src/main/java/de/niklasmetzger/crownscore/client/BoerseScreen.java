@@ -194,7 +194,7 @@ public class BoerseScreen extends Screen {
     private static long imLager(ItemStack s) {
         if (stand == null || s.isEmpty()) return 0;
         long n = 0;
-        for (BoerseNetz.Posten p : stand.bestand()) if (ItemStack.isSameItemSameTags(p.item(), s)) n += p.anzahl();
+        for (BoerseNetz.Posten p : stand.bestand()) if (BoerseNetz.passt(s, p.item())) n += p.anzahl();
         return n;
     }
 
@@ -209,10 +209,10 @@ public class BoerseScreen extends Screen {
                 default -> e.eigen();
             };
             if (!passt) continue;
-            boolean treffer = f.isEmpty() || e.ware().getHoverName().getString().toLowerCase(Locale.ROOT).contains(f)
+            boolean treffer = f.isEmpty() || BoerseNetz.anzeige(e.ware()).getString().toLowerCase(Locale.ROOT).contains(f)
                     || e.name().toLowerCase(Locale.ROOT).contains(f);
             for (BoerseNetz.Preis p : e.preise()) {
-                if (p.mitItem() && p.item().getHoverName().getString().toLowerCase(Locale.ROOT).contains(f)) treffer = true;
+                if (p.mitItem() && BoerseNetz.anzeige(p.item()).getString().toLowerCase(Locale.ROOT).contains(f)) treffer = true;
             }
             if (treffer) l.add(e);
         }
@@ -230,20 +230,66 @@ public class BoerseScreen extends Screen {
         if (auswahlAusLager()) {
             if (stand != null) for (BoerseNetz.Posten p : stand.bestand()) if (passt(p.item(), f)) l.add(p);
         } else {
-            for (Item it : BuiltInRegistries.ITEM) {
-                if (it == Items.AIR) continue;
-                ItemStack s = new ItemStack(it);
+            for (ItemStack s : alleGegenstaende()) {
                 if (passt(s, f)) l.add(new BoerseNetz.Posten(s, imLager(s)));
-                if (l.size() >= 1200) break;
+                if (l.size() >= 1500) break;
             }
         }
         return l;
     }
 
+    private static List<ItemStack> alle;
+
+    /**
+     * Alle Gegenstaende wie im Kreativ-Inventar, also auch jedes Verzauberungsbuch je Stufe, Traenke, Pfeile usw.
+     * Faellt auf die Grundtypen zurueck, falls die Kreativ-Reiter nicht gebaut werden koennen.
+     */
+    private static List<ItemStack> alleGegenstaende() {
+        if (alle != null) return alle;
+        List<ItemStack> l = new ArrayList<>();
+        java.util.Set<Item> drin = new java.util.HashSet<>();
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            if (mc.player != null && mc.level != null) {
+                net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(mc.player.connection.enabledFeatures(), false, mc.level.registryAccess());
+                for (ItemStack s : net.minecraft.world.item.CreativeModeTabs.searchTab().getDisplayItems()) {
+                    if (s.isEmpty()) continue;
+                    l.add(s.copyWithCount(1));
+                    drin.add(s.getItem());
+                }
+            }
+        } catch (RuntimeException e) {
+            l.clear();
+            drin.clear();
+        }
+        // Was in keinem Reiter steht (z.B. von Mods), als Grundtyp dazu
+        for (Item it : BuiltInRegistries.ITEM) {
+            if (it != Items.AIR && !drin.contains(it)) l.add(new ItemStack(it));
+        }
+        alle = l;
+        return l;
+    }
+
     private static boolean passt(ItemStack s, String f) {
         if (f.isEmpty()) return true;
-        return s.getHoverName().getString().toLowerCase(Locale.ROOT).contains(f)
-                || BuiltInRegistries.ITEM.getKey(s.getItem()).toString().contains(f);
+        if (BoerseNetz.anzeige(s).getString().toLowerCase(Locale.ROOT).contains(f)
+                || BuiltInRegistries.ITEM.getKey(s.getItem()).toString().contains(f)) return true;
+        // auch die englische ID der Verzauberung, z.B. "mending" oder "sharpness"
+        for (var e : net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(s).keySet()) {
+            var id = BuiltInRegistries.ENCHANTMENT.getKey(e);
+            if (id != null && id.getPath().contains(f.replace(' ', '_'))) return true;
+        }
+        return false;
+    }
+
+    /** Kurzer Name: bei Verzauberungsbuechern nur die Verzauberung (das Buch zeigt das Bild). */
+    private static String kurz(ItemStack s) {
+        String voll = BoerseNetz.anzeige(s).getString();
+        if (s.is(Items.ENCHANTED_BOOK)) {
+            int i = voll.indexOf(" (");
+            if (i > 0 && voll.endsWith(")")) return voll.substring(i + 2, voll.length() - 1);
+        }
+        return voll;
     }
 
     private static String zahl(long n) {
@@ -274,7 +320,7 @@ public class BoerseScreen extends Screen {
 
     private static String preisText(BoerseNetz.Preis p, long lose) {
         String g = p.geld() > 0 ? geldText(p.geld() * lose) + " Geld" : "";
-        if (p.mitItem()) g += (g.isEmpty() ? "" : " + ") + zahl((long) p.menge() * lose) + "× " + p.item().getHoverName().getString();
+        if (p.mitItem()) g += (g.isEmpty() ? "" : " + ") + zahl((long) p.menge() * lose) + "× " + BoerseNetz.anzeige(p.item()).getString();
         return g;
     }
 
@@ -340,7 +386,7 @@ public class BoerseScreen extends Screen {
             BoerseNetz.Eintrag e = l.get(i);
             g.fill(left + 6, y, left + W - 6, y + ZEILE - 2, (i % 2 == 0) ? 0x40FFFFFF : 0x20FFFFFF);
             g.renderItem(e.ware(), left + 9, y + 2);
-            String kopf = font.plainSubstrByWidth(zahl(e.menge()) + "× " + e.ware().getHoverName().getString(), 150);
+            String kopf = font.plainSubstrByWidth(zahl(e.menge()) + "× " + BoerseNetz.anzeige(e.ware()).getString(), 150);
             g.drawString(font, kopf, left + 30, y + 2, WEISS, false);
             String lose = "  " + e.lose() + (e.loseGesamt() > 1 ? "/" + e.loseGesamt() : "") + (e.lose() == 1 && e.loseGesamt() == 1 ? " Los" : " Lose");
             g.drawString(font, lose, left + 30 + font.width(kopf), y + 2, 0xFF8C7A5A, false);
@@ -394,7 +440,7 @@ public class BoerseScreen extends Screen {
         g.pose().translate(0, 0, 300);
         g.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFFE8C267);
         g.fill(x, y, x + w, y + h, 0xFF2A2014);
-        g.drawString(font, font.plainSubstrByWidth("Womit zahlst du für " + zahl((long) e.menge() * lose) + "× " + e.ware().getHoverName().getString() + "?", w - 12),
+        g.drawString(font, font.plainSubstrByWidth("Womit zahlst du für " + zahl((long) e.menge() * lose) + "× " + BoerseNetz.anzeige(e.ware()).getString() + "?", w - 12),
                 x + 6, y + 6, GOLD, false);
         for (int i = 0; i < e.preise().size(); i++) {
             BoerseNetz.Preis p = e.preise().get(i);
@@ -439,7 +485,7 @@ public class BoerseScreen extends Screen {
         g.drawString(font, neuGesuch ? "▶ Du suchst etwas" : "▶ Du bietest etwas an", lx, top + 73, GOLD, false);
         g.drawString(font, neuGesuch ? "Gesucht:" : "Ware:", lx, top + 87, GRAU, false);
         slot(g, lx + 92, top + 80, neuWare, pickerZiel == 0);
-        g.drawString(font, font.plainSubstrByWidth(neuWare.isEmpty() ? "rechts auswählen" : neuWare.getHoverName().getString(), 64), lx + 114, top + 86,
+        g.drawString(font, font.plainSubstrByWidth(neuWare.isEmpty() ? "rechts auswählen" : kurz(neuWare), 64), lx + 114, top + 86,
                 neuWare.isEmpty() ? 0xFF707070 : WEISS, false);
         g.drawString(font, "Menge pro Los:", lx, top + 101, GRAU, false);
         g.drawString(font, "Anzahl Lose:", lx, top + 121, GRAU, false);
@@ -457,9 +503,9 @@ public class BoerseScreen extends Screen {
             long gesamt = (long) m * n;
             if (!neuGesuch) {
                 long hast = imLager(neuWare);
-                z.add((hast >= gesamt ? "§a" : "§c") + "Du gibst " + zahl(gesamt) + "× (im Lager " + zahl(hast) + ")");
+                z.add((hast >= gesamt ? "§a" : "§c") + "Du gibst " + zahl(gesamt) + "× " + kurz(neuWare) + " (im Lager " + zahl(hast) + ")");
             } else {
-                z.add("§7Du bekommst " + zahl(gesamt) + "×");
+                z.add("§7Du bekommst " + zahl(gesamt) + "× " + kurz(neuWare));
             }
             List<BoerseNetz.Preis> pr = eingegebenePreise();
             if (!pr.isEmpty()) {

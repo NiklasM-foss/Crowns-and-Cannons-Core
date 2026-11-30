@@ -8,6 +8,7 @@
   - Richter ernennen Admins mit `/gericht richter ernennen`. Alles geht auch per `/gericht` und im Crowns-Menü.
   - Config `[discordbot] kanalGerichtBuehne` (ID des Bühnenkanals). Der Bot braucht dort *Kanäle verwalten*, *Mitglieder stummschalten* und *Mitglieder verschieben*.
 - **Google-Tabelle mit allen Statistiken:** Jedes Spielerblatt zeigt jetzt alle Minecraft-Statistiken (Zeiten, Strecken je Fortbewegungsart, Schaden, Aktionen, auch von Mods), Listen der häufigsten abgebauten, gesetzten, hergestellten Blöcke und Items und der getöteten Kreaturen, dazu Werte aus Crowns Core (Kontostand, Staatskasse, Städte, Kriege, Börse, Discord, Richter). Die Übersicht hat mehr Spalten, neu ist das Blatt **Ranglisten** mit den besten zehn in 16 Kategorien. `Code.gs` muss dafür neu bereitgestellt werden.
+- **Börse: bestimmte Verzauberungsbücher suchen und anbieten:** Die Auswahl „alle“ enthält jetzt jede Variante wie im Kreativ-Inventar (jedes Verzauberungsbuch je Stufe, Tränke, Pfeile usw.). Namen zeigen die Verzauberung („Verzaubertes Buch (Reparatur)“), die Suche findet deutsche Namen und englische IDs („mending“). Beim Liefern und Bezahlen zählt jedes passende Stück mit gleichen Verzauberungen, auch Bücher aus dem Amboss mit Reparaturkosten.
 - Der Kreativ-Reiter heißt jetzt „Crowns Core“.
 - **Wichtig für das Update:** neue Blöcke und ein neues Netzwerkprotokoll, Clients brauchen 1.12.0.
 
