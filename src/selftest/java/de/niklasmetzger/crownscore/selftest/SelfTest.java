@@ -850,12 +850,16 @@ public class SelfTest {
             check("Tabelle: Spieler mit eigenem Blatt", s != null, "");
             if (u != null) {
                 check("Tabelle: Gesamtzeit 13h 35m", u.get("gesamtSek").getAsLong() == 3600 * 13 + 60 * 35, u.get("gesamtSek").toString());
+                check("Tabelle: Ranglisten-Zahlen in der Uebersicht", u.has("strecke") && u.has("abgebaut") && u.has("konto") && u.has("mobKills"), u.toString());
                 check("Tabelle: Wochenende gesamt 2h 30m", u.get("wochenendeSek").getAsLong() == 3600 * 2 + 1800, u.get("wochenendeSek").toString());
             }
             if (s != null) {
                 var w = s.getAsJsonArray("wochen");
                 check("Tabelle: zwei Wochen, neueste zuerst", w.size() == 2 && w.get(0).getAsJsonObject().get("woche").getAsString().equals("2026-W02"), w.toString());
                 check("Tabelle: Woche 1 in Stunden", w.size() == 2 && Math.abs(w.get(1).getAsJsonObject().get("gesamt").getAsDouble() - 12.08) < 0.01, w.toString());
+                var st = s.getAsJsonObject("statistik");
+                check("Tabelle: Statistik mit Crowns-, Minecraft-Teil und 8 Listen", st != null && st.getAsJsonArray("crowns").size() >= 4
+                        && st.getAsJsonArray("minecraft").size() >= 1 && st.getAsJsonArray("listen").size() == 8, String.valueOf(st));
             }
             String tok = de.niklasmetzger.crownscore.config.CrownsGeheim.BOT_TOKEN.get();
             check("Tabelle: kein Bot-Token im Inhalt", tok.isBlank() || !empfangen.get(0).contains(tok), "");

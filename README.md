@@ -267,6 +267,9 @@ der Verknüpfung (`/verknuepfen` im Discord, `/discord verknuepfen <Code>` im Sp
 - Wer nicht verknüpft ist oder nicht auf der Bühne ist, kann kein Wort bekommen. Das Pult
   zeigt das an.
 
+![Gerichtssaal](docs/bilder/gericht_saal.png)
+![Richterpult](docs/bilder/gericht_pult.png)
+
 **Einrichtung im Discord:** einen Bühnenkanal (Stage) anlegen und seine ID in
 `[discordbot] kanalGerichtBuehne` eintragen. Der Bot braucht in diesem Kanal die Rechte
 *Kanäle verwalten*, *Mitglieder stummschalten* und *Mitglieder verschieben*. Den Intent für
@@ -351,11 +354,23 @@ braucht es nicht.
 
 - **Übersicht:** Rangliste nach Gesamtspielzeit (Platz, Spieler mit Kürzel,
   Gesamtspielzeit, Wochenende), dazu laufende Woche, Wochenziel, online und zuletzt
-  online. Der Name führt auf das Blatt des Spielers.
+  online, Tode, Spieler und Mobs getötet, Strecke, abgebaute Blöcke und Kontostand. Der
+  Name führt auf das Blatt des Spielers.
+- **Ranglisten:** die besten zehn in 16 Kategorien: Spielzeit, Wochenende, Strecke, Boot,
+  abgebaut, gesetzt, hergestellt, Mobs und Spieler getötet, Tode, Schaden, Fische,
+  Dorfbewohner-Handel, Tiere gezüchtet, Sprünge, Kontostand.
 - **Ein Blatt je Spieler:** Nation, Rolle, Modus, Pause, Woche und Ziel,
-  Gesamtspielzeit, Minecraft-Statistik (Spielzeit, Tode, Spieler und Mobs getötet), alle
-  Wochen (Werktage, Wochenende, Ziel erfüllt) und die letzten 500 Sitzungen mit Beginn,
-  Ende und Dauer. Ändert ein Spieler seinen Namen, wird das Blatt umbenannt.
+  Gesamtspielzeit, alle Wochen (Werktage, Wochenende, Ziel erfüllt) und die letzten 500
+  Sitzungen mit Beginn, Ende und Dauer. Daneben **alle Statistiken**:
+  - Crowns Core: Kontostand (zuletzt online), Staatskasse, Mitglieder, Länder, Städte,
+    Kriege und Börsengebühr der Nation, selbst gegründete Städte, offene Börsenaufträge,
+    Abholfach, Discord verknüpft, Richter.
+  - Minecraft: jede Statistik, die der Spieler hat (Zeiten, Strecken je Fortbewegungsart,
+    Schaden, Sprünge, Fische, Handel, Truhen, Werkbänke usw., auch die von Mods).
+  - Listen mit den 15 häufigsten: abgebaute Blöcke, benutzt und gesetzt, hergestellt,
+    aufgehoben, fallen gelassen, verbraucht, getötete Kreaturen, getötet von.
+
+  Ändert ein Spieler seinen Namen, wird das Blatt umbenannt.
 
 **Einrichten:**
 1. Neue Google-Tabelle, *Erweiterungen > Apps Script*, den Inhalt von
@@ -366,6 +381,10 @@ braucht es nicht.
 3. In `config/crownscore-geheim.toml` `tabelleUrl` und `tabelleSchluessel` eintragen,
    in der Server-Config `tabelle.aktiv = true`.
 4. `/cccore tabelle senden` schickt alle Spieler, `/cccore tabelle` zeigt, ob es klappt.
+
+Nach einem Update von `Code.gs`: Code ersetzen (Schlüssel wieder eintragen), dann
+*Bereitstellen > Bereitstellungen verwalten > Bearbeiten > Version: Neue Version*. Die URL
+bleibt gleich.
 
 ## Navi für Schiffe (`/navi`)
 

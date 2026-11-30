@@ -7,6 +7,7 @@
   - **Rednerpult:** Rechtsklick meldet sich zu Wort, Schleichen + Rechtsklick zieht zurück oder gibt das Wort ab. Hand heben im Discord zählt auch.
   - Richter ernennen Admins mit `/gericht richter ernennen`. Alles geht auch per `/gericht` und im Crowns-Menü.
   - Config `[discordbot] kanalGerichtBuehne` (ID des Bühnenkanals). Der Bot braucht dort *Kanäle verwalten*, *Mitglieder stummschalten* und *Mitglieder verschieben*.
+- **Google-Tabelle mit allen Statistiken:** Jedes Spielerblatt zeigt jetzt alle Minecraft-Statistiken (Zeiten, Strecken je Fortbewegungsart, Schaden, Aktionen, auch von Mods), Listen der häufigsten abgebauten, gesetzten, hergestellten Blöcke und Items und der getöteten Kreaturen, dazu Werte aus Crowns Core (Kontostand, Staatskasse, Städte, Kriege, Börse, Discord, Richter). Die Übersicht hat mehr Spalten, neu ist das Blatt **Ranglisten** mit den besten zehn in 16 Kategorien. `Code.gs` muss dafür neu bereitgestellt werden.
 - Der Kreativ-Reiter heißt jetzt „Crowns Core“.
 - **Wichtig für das Update:** neue Blöcke und ein neues Netzwerkprotokoll, Clients brauchen 1.12.0.
 

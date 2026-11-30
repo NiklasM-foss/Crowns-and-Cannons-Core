@@ -212,6 +212,9 @@ public final class TabelleService {
             u.addProperty("zuletztOnline", online != null ? "jetzt" : r == null || r.zuletztOnline == 0 ? "" : zeit(r.zuletztOnline));
             u.addProperty("tode", mc[0]);
             u.addProperty("spielerKills", mc[1]);
+            u.addProperty("mobKills", mc[2]);
+            JsonObject stats = TabelleStatistik.stats(server, id, online);
+            TabelleStatistik.zahlen(u, stats, id);
             uebersicht.add(u);
             if (nur != null && !nur.contains(id)) continue;
 
@@ -221,7 +224,6 @@ public final class TabelleService {
             s.addProperty("pause", pause ? "bis " + zeit(r.pauseBis) + (r.pauseGrund.isBlank() ? "" : ": " + r.pauseGrund) : "");
             Long start = SITZUNG.get(id);
             s.addProperty("sitzungSeit", online != null && start != null ? zeit(start) : "");
-            s.addProperty("mobKills", mc[2]);
             s.addProperty("spielzeitMinecraft", stunden(mc[3] / 20));
             long summe = 0;
             JsonArray wochen = new JsonArray();
@@ -244,6 +246,7 @@ public final class TabelleService {
             }
             s.addProperty("gesamtStunden", stunden(summe));
             s.add("wochen", wochen);
+            s.add("statistik", TabelleStatistik.blatt(server, id, stats));
             spieler.add(s);
         }
         body.add("uebersicht", uebersicht);
