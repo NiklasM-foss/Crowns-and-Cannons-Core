@@ -100,7 +100,9 @@ minecraft {
             }
             // Client-Test der Warenboerse mit Screenshots: -PboerseTest (AE2, GuideME, Mekanism, Create wie auf dem Testserver)
             if (project.hasProperty('boerseTest')) {
-                property 'crownscore.boerse', '1'
+                // mit -PmenueTest stattdessen der Client-Test des Crowns-Menues
+                property 'crownscore.boerse', project.hasProperty('menueTest') ? '0' : '1'
+                property 'crownscore.menue', project.hasProperty('menueTest') ? '1' : '0'
                 property 'mixin.env.remapRefMap', 'true'
                 property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
                 args '--mixin.config', 'crownscore.mixins.json', '--username', 'Admin', '--width', '1280', '--height', '720'

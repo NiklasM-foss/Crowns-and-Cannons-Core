@@ -20,6 +20,10 @@ import java.util.List;
 public final class ClientSetup {
     private ClientSetup() {}
 
+    /** Taste fuer das Crowns-Menue (alle Befehle als Oberflaeche), Standard K. */
+    public static final net.minecraft.client.KeyMapping MENUE_TASTE = new net.minecraft.client.KeyMapping("key.crownscore.menue",
+            com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_K, "key.categories.crownscore");
+
     @Mod.EventBusSubscriber(modid = CrownsCore.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModEvents {
         private ModEvents() {}
@@ -30,6 +34,11 @@ public final class ClientSetup {
             if (net.minecraftforge.fml.ModList.get().isLoaded("create")) {
                 event.enqueueWork(de.niklasmetzger.crownscore.client.ponder.BoersePonder::register);
             }
+        }
+
+        @SubscribeEvent
+        public static void onKeys(net.minecraftforge.client.event.RegisterKeyMappingsEvent event) {
+            event.register(MENUE_TASTE);
         }
 
         @SubscribeEvent
@@ -75,11 +84,21 @@ public final class ClientSetup {
             ClientNavi.clear();
         }
 
+        /** Antworten auf Befehle aus dem Menue auch im Menue zeigen. */
+        @SubscribeEvent
+        public static void onChat(net.minecraftforge.client.event.ClientChatReceivedEvent event) {
+            MenueScreen.nachricht(event.getMessage());
+        }
+
         @SubscribeEvent
         public static void onTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
             if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) {
                 XaeroBridge.tick();
                 ClientNavi.tick();
+                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                while (MENUE_TASTE.consumeClick()) {
+                    if (mc.screen == null && mc.player != null) MenueScreen.oeffnen();
+                }
             }
         }
     }

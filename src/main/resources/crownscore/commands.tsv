@@ -9,6 +9,7 @@
 @cccore	Hilfe	Übersicht über alle Befehle der Mod.
 /cccore	ALLE	Zeigt Version und eine kurze Hilfe.
 /cccore list [Seite|Modul]	ALLE	Listet alle Befehle, die du nutzen darfst. Mit Modul nur dieses Modul.
+/cccore menue	ALLE	Öffnet das Crowns-Menü: alle Befehle, die du nutzen darfst, als Oberfläche mit Eingabefeldern und Vorschlägen. Geht auch mit der Taste K (in den Steuerungs-Einstellungen änderbar).
 @modus	Spielermodus	RP, Farm oder AFK. Im RP gelten die normalen Kriegsregeln, im Farm- und AFK-Modus darf nur angreifen, wer einen Grund einträgt.
 /modus	ALLE	Zeigt deinen Modus und erklärt die drei Modi.
 /modus rp	ALLE	In den RP-Modus wechseln. Nach jedem Einloggen bist du automatisch im RP.

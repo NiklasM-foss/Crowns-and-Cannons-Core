@@ -2,6 +2,7 @@
 
 ## 1.11.0
 
+- **Crowns-Menü:** Alle Befehle gibt es jetzt auch als Oberfläche, Taste **K** oder `/cccore menue`. Module, Suche, Formulare mit Vorschlägen (Spieler, Nationen, Städte usw.) und Auswahlknöpfen, die Antwort des Servers erscheint im Menü. Es zeigt nur die Befehle, die man nutzen darf. Die Befehle bleiben unverändert.
 - **Warenbörse:** Spieler und Nationen handeln über eine Oberfläche miteinander. Gehandelt wird über **Börsenanschlüsse**, die man an sein Lager setzt; Rechtsklick öffnet die Börse.
   - **Angebote:** Ware aus dem eigenen Lager wählen (die Oberfläche zeigt, wie viel man hat), Menge und Lose festlegen und bis zu drei Preise zur Wahl, je Geld, ein Gegenstand oder beides, zum Beispiel „64 Holz für 10 Diamanten oder 200 Geld“. Der Käufer sucht sich einen Preis aus.
   - **Gesuche:** angeben, was man sucht und was man dafür gibt.

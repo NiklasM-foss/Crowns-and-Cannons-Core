@@ -9,5 +9,7 @@
   "crownscore.ponder.boersenanschluss.text_2": "Der Stock Link darauf nimmt ihn in dein Logistiknetz auf",
   "crownscore.ponder.boersenanschluss.text_3": "Setze den Create-Börsenanschluss direkt neben einen Stock Link, den du selbst gesetzt hast",
   "crownscore.ponder.boersenanschluss.text_4": "Die Börse handelt mit den Lagern aller deiner Packager in diesem Netz",
-  "crownscore.ponder.boersenanschluss.text_5": "Rechtsklick auf den Anschluss öffnet die Warenbörse: aus dem Bestand verkaufen, kaufen und liefern. Die Ware wird direkt umgebucht, ganz ohne Pakete"
+  "crownscore.ponder.boersenanschluss.text_5": "Rechtsklick auf den Anschluss öffnet die Warenbörse: aus dem Bestand verkaufen, kaufen und liefern. Die Ware wird direkt umgebucht, ganz ohne Pakete",
+  "key.crownscore.menue": "Crowns-Menü öffnen",
+  "key.categories.crownscore": "Crowns Core"
 }

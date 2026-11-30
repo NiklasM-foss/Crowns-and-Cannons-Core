@@ -183,6 +183,16 @@ public final class CcNetwork {
     }
 
     /** Client -> Server: Ziel von der World Map, Neuberechnung nach Kursabweichung, angekommen oder Stopp. */
+    /** Crowns-Menue oeffnen (/cccore menue). */
+    public record MenueOeffnen() {
+        void write(FriendlyByteBuf b) {
+        }
+
+        static MenueOeffnen read(FriendlyByteBuf b) {
+            return new MenueOeffnen();
+        }
+    }
+
     public record NaviAktion(int art, int x, int z) {
         public static final int ZIEL = 0, NEU = 1, ANGEKOMMEN = 2, STOPP = 3;
 
@@ -246,6 +256,11 @@ public final class CcNetwork {
                     ServerPlayer p = ctx.get().getSender();
                     if (p != null) de.niklasmetzger.crownscore.boerse.BoerseService.aktion(p, msg);
                 })
+                .add();
+        CHANNEL.messageBuilder(MenueOeffnen.class, 10, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(MenueOeffnen::write).decoder(MenueOeffnen::read)
+                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> de.niklasmetzger.crownscore.client.MenueScreen::oeffnen))
                 .add();
         CHANNEL.messageBuilder(NaviAktion.class, 7, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(NaviAktion::write).decoder(NaviAktion::read)

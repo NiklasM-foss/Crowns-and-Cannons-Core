@@ -245,6 +245,28 @@ Auflösung eines normalen Umhangs (512 × 256), Wappen und Schrift bleiben schar
   schickt jede Textur nur einmal pro Spieler und danach nur noch Änderungen.
   Elytren und die Skin-Einstellung „Umhang aus“ werden beachtet.
 
+## Crowns-Menü (Taste K, `/cccore menue`)
+
+Alle Befehle gibt es auch als Oberfläche. Die Taste **K** (in den Steuerungs-Einstellungen
+änderbar) oder `/cccore menue` öffnet das Crowns-Menü. Die Befehle selbst bleiben unverändert.
+
+- Links die Module, rechts die Befehle mit Beschreibung und Rolle, oben eine Suche über alle
+  Befehle. Das Menü zeigt nur, was der Spieler darf, denn es liest den Befehlsbaum, den der
+  Server je nach Rolle und Rechten schickt.
+- Ein Klick auf einen Befehl öffnet ein Formular: ein Feld pro Platzhalter, Pflichtfelder mit *,
+  feste Auswahlen (z.B. Wahlmodus, `true|false`) als Knopf. Die Felder schlagen wie die
+  Tab-Vervollständigung Spieler, Nationen, Städte usw. vor, auch nach Teilwörtern. Namen mit
+  Leerzeichen setzt das Menü selbst in Anführungszeichen.
+- **Ausführen** schickt den ganz normalen Befehl. Die Antwort des Servers erscheint unten im
+  Menü (und wie immer im Chat), Knöpfe in der Antwort lassen sich anklicken. Befehle mit eigener
+  Oberfläche (Warenbörse, Händler, Postfach) öffnen diese.
+- Die Einträge kommen aus `commands.tsv`. Ein neuer Befehl, der dort steht, ist damit
+  automatisch auch im Menü.
+
+![Crowns-Menü](docs/bilder/menue_liste.png)
+![Vorschläge](docs/bilder/menue_vorschlag.png)
+![Antwort im Menü](docs/bilder/menue_antwort.png)
+
 ## Warenbörse (`/boerse`, Börsenanschlüsse)
 
 Spieler und Nationen handeln über eine Oberfläche miteinander. Statt einer Truhe am
@@ -594,6 +616,10 @@ Er baut mit `/cctest boersedemo` eine Ausstellung und Beispielaufträge und legt
 `run/screenshots/boerse_*.png` ab (Anschlüsse, Oberfläche, Preiswahl, Handbuch, Ponder).
 Flywheel und Registrate für Create holt der Client aus dem Create-Jar. Weitere Suiten:
 `/cctest boerse`, `/cctest boerselager` (ME, QIO, Create mit den echten Mods).
+
+Client-Test des Crowns-Menüs: `./gradlew runClient -PboerseTest -PmenueTest -PquickPlay=127.0.0.1:<Port>`
+(als Admin): prüft, dass jeder Befehl der Liste im Menü steht, Vorschläge, Ausführen mit
+Antwort im Menü und Pflichtfelder, Screenshots `run/screenshots/menue_*.png`.
 
 Client-Test des Navis auf Xaero's Karten: Testserver mit Mod, Selbsttest und OPAC
 starten, den Spieler `Admin` zum OP machen, dann

@@ -9,5 +9,7 @@
   "crownscore.ponder.boersenanschluss.text_2": "The Stock Link on top puts it into your logistics network",
   "crownscore.ponder.boersenanschluss.text_3": "Place the Create Exchange Connector right next to a Stock Link that you placed yourself",
   "crownscore.ponder.boersenanschluss.text_4": "The exchange trades with the inventories of all your Packagers in this network",
-  "crownscore.ponder.boersenanschluss.text_5": "Right-click the connector to open the exchange: sell from your stock, buy and deliver. Goods move directly, no packages needed"
+  "crownscore.ponder.boersenanschluss.text_5": "Right-click the connector to open the exchange: sell from your stock, buy and deliver. Goods move directly, no packages needed",
+  "key.crownscore.menue": "Open Crowns menu",
+  "key.categories.crownscore": "Crowns Core"
 }

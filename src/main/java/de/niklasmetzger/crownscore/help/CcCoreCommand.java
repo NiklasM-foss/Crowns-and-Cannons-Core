@@ -51,6 +51,15 @@ public final class CcCoreCommand {
                                     return SharedSuggestionProvider.suggest(out, b);
                                 })
                                 .executes(ctx -> list(ctx, StringArgumentType.getString(ctx, "filter")))))
+                .then(Commands.literal("menue").executes(ctx -> {
+                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                    if (!de.niklasmetzger.crownscore.net.CcNetwork.present(p)) {
+                        Msg.err(ctx.getSource(), "Für das Menü brauchst du Crowns Core im Spiel (Modpack).");
+                        return 0;
+                    }
+                    de.niklasmetzger.crownscore.net.CcNetwork.send(p, new de.niklasmetzger.crownscore.net.CcNetwork.MenueOeffnen());
+                    return 1;
+                }))
                 .then(Commands.literal("tabelle")
                         .requires(s -> Perms.allowed(s, "crownscore.cccore.tabelle", Role.ADMIN))
                         .executes(ctx -> {
@@ -74,6 +83,7 @@ public final class CcCoreCommand {
         long mine = CommandCatalog.entries().stream().filter(e -> Perms.allowed(ctx.getSource(), e.node(), e.role())).count();
         Msg.line(ctx.getSource(), " §7Du kannst " + mine + " von " + CommandCatalog.entries().size() + " Befehlen nutzen.");
         Msg.line(ctx.getSource(), " §e/cccore list§7 zeigt sie, §e/cccore list <Modul>§7 ein einzelnes Modul.");
+        Msg.line(ctx.getSource(), " §7Alle Befehle als Menü: Taste §eK§7 oder §e/cccore menue§7.");
         return 1;
     }
 
