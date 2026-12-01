@@ -152,6 +152,9 @@ public class SelfTest {
         })).then(Commands.literal("lieferung").executes(ctx -> {
             lieferung(ctx.getSource().getServer());
             return 1;
+        })).then(Commands.literal("startpaket").executes(ctx -> {
+            startpaket(ctx.getSource().getServer());
+            return 1;
         })).then(Commands.literal("boersedemo").executes(ctx -> {
             boerseDemo(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException(), false);
             return 1;
@@ -2896,6 +2899,67 @@ public class SelfTest {
                 check("Karte", false, ex.toString());
             }
             d.staedte.remove(s);
+        });
+    }
+
+    /** Startpaket: Speichern, Erkennung neuer Spieler, Plaetze, Ueberlauf, Truhenlayout. */
+    private void startpaket(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Startpaket");
+        step("Startpaket", () -> {
+            var sp = de.niklasmetzger.crownscore.startpaket.StartpaketData.get(server);
+            ItemStack[] alt = new ItemStack[sp.items.length];
+            for (int i = 0; i < alt.length; i++) alt[i] = sp.items[i].copy();
+            double altGeld = sp.geld;
+            boolean altAktiv = sp.aktiv;
+            try {
+                java.util.Arrays.fill(sp.items, ItemStack.EMPTY);
+                sp.items[0] = new ItemStack(net.minecraft.world.item.Items.BREAD, 3);
+                sp.items[39] = new ItemStack(net.minecraft.world.item.Items.IRON_HELMET);
+                sp.items[40] = new ItemStack(net.minecraft.world.item.Items.SHIELD);
+                sp.geld = 0;
+                var kopie = de.niklasmetzger.crownscore.startpaket.StartpaketData.load(sp.save(new net.minecraft.nbt.CompoundTag()));
+                check("Startpaket: Speichern und Laden", kopie.anzahl() == 3 && kopie.items[39].is(net.minecraft.world.item.Items.IRON_HELMET)
+                        && kopie.items[0].getCount() == 3 && kopie.aktiv == sp.aktiv, kopie.anzahl() + "");
+                check("Startpaket: Truhenlayout (Inventar, Leiste, Helm, Schuhe, Zweithand)",
+                        de.niklasmetzger.crownscore.startpaket.StartpaketMenu.inventarPlatz(0) == 9
+                                && de.niklasmetzger.crownscore.startpaket.StartpaketMenu.inventarPlatz(27) == 0
+                                && de.niklasmetzger.crownscore.startpaket.StartpaketMenu.inventarPlatz(36) == 39
+                                && de.niklasmetzger.crownscore.startpaket.StartpaketMenu.inventarPlatz(39) == 36
+                                && de.niklasmetzger.crownscore.startpaket.StartpaketMenu.inventarPlatz(40) == 40, "");
+                FakePlayer e = fake(D_ID, "TestDelta");
+                e.getInventory().clearContent();
+                sp.erhalten.remove(D_ID);
+                var leave = net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.LEAVE_GAME);
+                e.getStats().setValue(e, leave, 0);
+                check("Startpaket: nie online gewesen = neu", de.niklasmetzger.crownscore.startpaket.StartpaketService.neu(e), "");
+                int n = de.niklasmetzger.crownscore.startpaket.StartpaketService.ausgeben(e);
+                var inv = e.getInventory();
+                check("Startpaket: alles auf seinem Platz", n == 3 && inv.getItem(0).is(net.minecraft.world.item.Items.BREAD) && inv.getItem(0).getCount() == 3
+                        && inv.getItem(39).is(net.minecraft.world.item.Items.IRON_HELMET) && inv.getItem(40).is(net.minecraft.world.item.Items.SHIELD), n + "");
+                check("Startpaket: danach nicht mehr neu", !de.niklasmetzger.crownscore.startpaket.StartpaketService.neu(e), "");
+                inv.clearContent();
+                inv.setItem(0, new ItemStack(net.minecraft.world.item.Items.DIRT));
+                de.niklasmetzger.crownscore.startpaket.StartpaketService.ausgeben(e);
+                check("Startpaket: belegter Platz, Gegenstand landet woanders", inv.getItem(0).is(net.minecraft.world.item.Items.DIRT)
+                        && inv.countItem(net.minecraft.world.item.Items.BREAD) == 3, inv.countItem(net.minecraft.world.item.Items.BREAD) + "");
+                sp.erhalten.remove(D_ID);
+                e.getStats().setValue(e, leave, 1);
+                check("Startpaket: wer schon online war, ist nicht neu", !de.niklasmetzger.crownscore.startpaket.StartpaketService.neu(e), "");
+                e.getStats().setValue(e, leave, 0);
+                inv.clearContent();
+                java.util.Arrays.fill(sp.items, ItemStack.EMPTY);
+                check("Startpaket: leer erkannt", sp.leer(), "");
+            } finally {
+                for (int i = 0; i < alt.length; i++) sp.items[i] = alt[i];
+                sp.geld = altGeld;
+                sp.aktiv = altAktiv;
+                sp.erhalten.remove(D_ID);
+                sp.setDirty();
+            }
         });
     }
 }

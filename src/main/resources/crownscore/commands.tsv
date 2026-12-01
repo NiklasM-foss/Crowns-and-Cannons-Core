@@ -262,3 +262,13 @@
 /zeitung erstellen	ADMIN	Neue Ausgabe sofort schreiben lassen.
 /zeitung fotos	ADMIN	Eingereichte und automatische Fotos ansehen.
 /zeitung fotos loeschen <ID>	ADMIN	Foto löschen, es erscheint dann nicht in der Zeitung.
+
+@startpaket	Startpaket	Was neue Spieler beim allerersten Login bekommen: Gegenstände auf festen Inventarplätzen (auch Rüstung und Zweithand) und Startgeld. Wer schon einmal online war, bekommt es nicht.
+/startpaket	ADMIN	Startpaket bearbeiten (Truhe wie das eigene Inventar, Schließen speichert).
+/startpaket uebernehmen	ADMIN	Das eigene Inventar samt Rüstung als Startpaket übernehmen.
+/startpaket geld <Betrag>	ADMIN	Startgeld festlegen, 0 = keins.
+/startpaket an|aus	ADMIN	Ausgabe an neue Spieler ein- oder ausschalten.
+/startpaket info	ADMIN	Inhalt und Zahl der ausgegebenen Pakete.
+/startpaket testen	ADMIN	Das Paket selbst bekommen.
+/startpaket geben <Spieler>	ADMIN	Das Paket einem Spieler von Hand geben.
+/startpaket leeren	ADMIN	Alles aus dem Startpaket entfernen.

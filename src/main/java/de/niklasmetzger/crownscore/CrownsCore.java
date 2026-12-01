@@ -91,6 +91,7 @@ public class CrownsCore {
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.boerse.BoerseService.BoerseEvents());
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.gericht.GerichtFaelle.Events());
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.zeitung.ZeitungService.Events());
+        MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.startpaket.StartpaketService.Events());
         de.niklasmetzger.crownscore.boerse.BoerseRegistry.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
         de.niklasmetzger.crownscore.net.CcNetwork.init();
     }
@@ -124,6 +125,7 @@ public class CrownsCore {
         de.niklasmetzger.crownscore.boerse.BoerseCommand.register(d);
         de.niklasmetzger.crownscore.gericht.GerichtCommand.register(d);
         de.niklasmetzger.crownscore.zeitung.ZeitungCommand.register(d);
+        de.niklasmetzger.crownscore.startpaket.StartpaketCommand.register(d);
     }
 
     /** Nach allen Mods: eigene Befehle nach Rolle ausblenden, alle Befehle ueber command.<name> steuerbar machen. */

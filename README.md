@@ -46,6 +46,7 @@ in der Liste noch in der Tab-Vervollständigung auf (siehe Rechte).
 | Städte | `/stadt`, `liste [Nation]`, `pruefen`, `gruenden <Name>`, `wappen <Stadt> [Code,entfernen]`; Admin: `/cccore staedte [annehmen,ablehnen,uebertragen]`, `/cccore wappen annehmen,ablehnen` | Städte |
 | Villager-Händler | `/haendler`, `kaufen <Angebot> [geld,rohstoffe]`; Admin: `/cccore haendler setzen,entfernen` | Villager |
 | Postfach | `/postfach` | |
+| Startpaket | Admin: `/startpaket` (bearbeiten), `uebernehmen`, `geld <Betrag>`, `an,aus`, `info`, `testen`, `geben <Spieler>`, `leeren` | |
 | Warenbörse | `/boerse`, Rechtsklick auf einen Börsenanschluss: Angebote, Gesuche, Abholfach | |
 | Navi | `/navi <Stadt>`, `/navi <x> <z>`, `/navi stopp`, Rechtsklick auf der World Map: Navi hierher | |
 | Flaggen | `/nation flagge`, `flagge anwenden <Code>`, `flagge entfernen`, `/umhang [an,aus]`; Admin: `/cccore flaggen [annehmen,ablehnen,vorschau]` | |
@@ -350,6 +351,25 @@ Fotos im Kanal `[zeitung] kanal` (leer = News).
 
 ![Zeitung](docs/bilder/zeitung_titel.png)
 ![Reporter-Kamera](docs/bilder/zeitung_kamera.png)
+
+## Startpaket (`/startpaket`)
+
+Spieler, die zum allerersten Mal auf den Server kommen, bekommen ein Startpaket:
+Gegenstände und auf Wunsch Startgeld. Als neu zählt, wer laut Spielstatistik das
+Spiel noch nie verlassen hat und das Paket noch nicht bekommen hat. Wer vor dem
+Update schon gespielt hat, bekommt also nichts.
+
+- `/startpaket` öffnet eine Truhe, die aussieht wie das eigene Inventar: oben drei
+  Reihen Inventar, darunter die Schnellleiste, unten links Helm, Brustpanzer, Hose,
+  Schuhe und die Zweithand. Gegenstände hineinlegen, Truhe schließen, gespeichert.
+- `/startpaket uebernehmen` macht das eigene Inventar samt Rüstung zum Startpaket.
+- `/startpaket geld <Betrag>` legt das Startgeld fest (0 = keins). Ist das Konto beim
+  ersten Login noch nicht bereit, wird das Geld beim nächsten Login nachgezahlt.
+- `/startpaket an` und `aus` schalten die Ausgabe, `info` zeigt Inhalt und Zahl der
+  ausgegebenen Pakete, `testen` gibt es dir selbst, `geben <Spieler>` von Hand.
+
+Jeder Gegenstand landet auf seinem Platz. Ist der belegt, kommt er irgendwo ins
+Inventar, ist alles voll, fällt er vor die Füße.
 
 ## Crowns-Menü (Taste K, `/cccore menue`)
 
