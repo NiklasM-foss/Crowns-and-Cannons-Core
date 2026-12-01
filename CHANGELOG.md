@@ -7,6 +7,7 @@
 - **Klagen und Urteile:** `/gericht klage`, Fälle am Richterpult verhandeln oder abweisen, Urteile mit Folgen: Geldstrafe an den Kläger oder den Staat, Haft im Gefängnis, befristeter Bann, Freispruch.
 - **Geschworene:** freiwillig melden oder vom Richter ernannt, ausgelost aus der Liste, Abstimmung Schuldig oder Nicht schuldig.
 - **Stimmzettel:** alle Wahlen, Parlaments- und Geschworenenabstimmungen in einer Oberfläche (`/stimmzettel`), jede Abstimmung läuft zusätzlich als Discord-Umfrage. Es zählen nur verknüpfte, stimmberechtigte Konten.
+- **Discord /karte:** zeigt wie die Karte im Spiel nur die Städte der eigenen Nation und die, die man entdeckt hat (Admins alle). Das Bild sieht nur, wer es aufruft.
 - **Börse:** Fristen für Aufträge (Gesuch mit Frist = Lieferauftrag), Reiter **Preise** mit Preisverlauf der letzten 30 Tage.
 - Neue Config-Abschnitte `[zeitung]` und `[gericht]`, `[discordbot] kanalAbstimmungen` und `umfragen`, Schlüssel `nimSchluessel` in `crownscore-geheim.toml`, Client-Config `crownscore-client.toml`.
 - **Wichtig für das Update:** neue Items und ein neues Netzwerkprotokoll, Clients brauchen 1.13.0.

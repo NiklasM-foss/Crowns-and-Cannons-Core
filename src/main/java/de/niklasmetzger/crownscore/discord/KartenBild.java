@@ -22,7 +22,8 @@ final class KartenBild {
 
     private KartenBild() {}
 
-    static Stand stand(CrownsData d) {
+    /** wer = verknuepfter Spieler (null = niemand, dann keine Staedte), admin = alle Staedte. */
+    static Stand stand(CrownsData d, java.util.UUID wer, boolean admin) {
         int[] farben = new int[256];
         java.util.Arrays.fill(farben, FREI);
         for (WorldMap.Country c : WorldMap.countries()) {
@@ -31,8 +32,11 @@ final class KartenBild {
             if (n != null && n.gespielt()) farben[c.index()] = WorldMap.colorOf(n);
         }
         List<double[]> staedte = new ArrayList<>();
+        String eigene = wer == null ? null : d.nationKeyOf(wer);
         for (Stadt s : d.staedte) {
-            if (s.bestaetigt) staedte.add(new double[]{WorldMap.lon(s.pos.getX()), WorldMap.lat(s.pos.getZ())});
+            // Wie auf der Karte im Spiel: eigene Nation, Admins alles, sonst anerkannt und selbst entdeckt
+            boolean sichtbar = admin || (eigene != null && eigene.equals(s.nation)) || (wer != null && s.bestaetigt && s.entdeckt.contains(wer));
+            if (sichtbar) staedte.add(new double[]{WorldMap.lon(s.pos.getX()), WorldMap.lat(s.pos.getZ())});
         }
         return new Stand(farben, staedte);
     }

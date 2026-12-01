@@ -2863,5 +2863,39 @@ public class SelfTest {
             while (bd.handel.size() > vor) bd.handel.remove(bd.handel.size() - 1);
             bd.setDirty();
         });
+        step("Discord-Karte nur mit entdeckten Staedten", () -> {
+            CrownsData d = CrownsData.get(server);
+            var s = new de.niklasmetzger.crownscore.data.Stadt();
+            s.name = "Kartentest";
+            s.nation = "niemand_kartentest";
+            s.dim = "minecraft:overworld";
+            s.pos = new BlockPos(1000, 64, 1000);
+            s.bestaetigt = true;
+            d.staedte.add(s);
+            try {
+                var kl = Class.forName("de.niklasmetzger.crownscore.discord.KartenBild");
+                var m = kl.getDeclaredMethod("stand", CrownsData.class, UUID.class, boolean.class);
+                m.setAccessible(true);
+                java.util.function.Function<Object, Integer> anzahl = st -> {
+                    try {
+                        var f = st.getClass().getDeclaredMethod("staedte");
+                        f.setAccessible(true);
+                        return ((List<?>) f.invoke(st)).size();
+                    } catch (Exception ex) {
+                        return -1;
+                    }
+                };
+                int ohne = anzahl.apply(m.invoke(null, d, C_ID, false));
+                int admin = anzahl.apply(m.invoke(null, d, null, true));
+                int niemand = anzahl.apply(m.invoke(null, d, null, false));
+                s.entdeckt.add(C_ID);
+                int mit = anzahl.apply(m.invoke(null, d, C_ID, false));
+                check("Karte: unentdeckte Stadt fehlt, entdeckte erscheint", mit == ohne + 1, ohne + " -> " + mit);
+                check("Karte: Admin sieht alle, ohne Verknuepfung keine", admin >= mit && niemand == 0, admin + " / " + niemand);
+            } catch (Exception ex) {
+                check("Karte", false, ex.toString());
+            }
+            d.staedte.remove(s);
+        });
     }
 }

@@ -629,7 +629,7 @@ selbst zuordnen: `/discord zuordnen <Code> <Spieler>`. Zum Testen tippt
 | `/staedte [nation]` | alle | Anerkannte Städte |
 | `/wahlen` | alle | Laufende Wahlen, abstimmen per Knopf |
 | `/vertrag <nr>` | alle | Hinterlegten Vertrag lesen |
-| `/karte` | alle | Weltkarte als Bild, dazu `karteLink` |
+| `/karte` | alle | Weltkarte als Bild, nur für dich sichtbar: alle Nationen, dazu die Städte deiner Nation und die, die du entdeckt hast (Admins alle), dazu `karteLink` |
 | `/wochenbericht [letzte]` | Admins | Aktivitätsbericht in den Kanal |
 | `/antraege` | Admins | Offene Stadtanträge mit Knöpfen |
 | `/akte <spieler>` | Admins | Beweisakte |

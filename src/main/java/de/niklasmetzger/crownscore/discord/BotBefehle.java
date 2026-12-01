@@ -69,7 +69,7 @@ final class BotBefehle {
         a.add(befehl("staedte", "Anerkannte Staedte", opt(3, "nation", "Nur diese Nation", false, true)));
         a.add(befehl("wahlen", "Laufende Wahlen und Abstimmungen, abstimmen per Knopf"));
         a.add(befehl("vertrag", "Einen hinterlegten Vertrag lesen", opt(4, "nr", "Nummer des Vertrags", true, false)));
-        a.add(befehl("karte", "Weltkarte mit allen Nationen und Staedten"));
+        a.add(befehl("karte", "Weltkarte mit allen Nationen und den Staedten, die du entdeckt hast"));
         // Admins
         a.add(befehl("wochenbericht", "(Admin) Aktivitaetsbericht in den Kanal schicken",
                 opt(5, "letzte", "Letzte statt laufende Woche", false, false)));
@@ -498,14 +498,22 @@ final class BotBefehle {
 
     private void karte(Ctx c) {
         // Aufschieben: das Bild braucht etwas laenger als drei Sekunden erlaubt
+        // Nur fuer den Aufrufer sichtbar: die Karte zeigt seine entdeckten Staedte
         JsonObject defer = new JsonObject();
         defer.addProperty("type", 5);
+        JsonObject flags = new JsonObject();
+        flags.addProperty("flags", 64);
+        defer.add("data", flags);
         bot.rest.antwort(c.id(), c.token(), defer).thenRun(() -> server.execute(() -> {
-            KartenBild.Stand st = KartenBild.stand(d());
+            UUID ich = bot.verknuepft(c.nutzer());
+            boolean admin = bot.admin(c.nutzer(), c.rollen());
+            KartenBild.Stand st = KartenBild.stand(d(), ich, admin);
             java.util.concurrent.CompletableFuture.runAsync(() -> {
                 JsonObject body = new JsonObject();
                 String link = CrownsConfig.BOT_KARTE_LINK.get().trim();
-                body.addProperty("content", "**Weltkarte**" + (link.isEmpty() ? "" : " (online: <" + link + ">)"));
+                String hinweis = admin ? "alle Städte (Admin)" : ich == null ? "ohne Städte, erst /verknuepfen, dann siehst du die Städte, die du entdeckt hast"
+                        : "deine Nation und die Städte, die du entdeckt hast";
+                body.addProperty("content", "**Weltkarte**: " + hinweis + (link.isEmpty() ? "" : " (online: <" + link + ">)"));
                 try {
                     bot.rest.nachtrag(bot.appId, c.token(), body, "weltkarte.png", KartenBild.png(st));
                 } catch (Exception e) {

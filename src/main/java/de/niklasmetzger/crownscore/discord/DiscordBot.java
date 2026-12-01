@@ -430,7 +430,7 @@ public final class DiscordBot {
     }
 
     public static byte[] kartenPng(MinecraftServer server) throws java.io.IOException {
-        return KartenBild.png(KartenBild.stand(CrownsData.get(server)));
+        return KartenBild.png(KartenBild.stand(CrownsData.get(server), null, true));
     }
 
     public static String neuerCode(String discordId) {
