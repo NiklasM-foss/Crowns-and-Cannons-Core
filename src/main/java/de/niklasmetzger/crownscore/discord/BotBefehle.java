@@ -462,11 +462,11 @@ final class BotBefehle {
         JsonArray zeilen = new JsonArray();
         for (Election e : d.elections) {
             if (e.beendet) continue;
-            String wo = e.parlament ? "Parlament" : d.anzeige(e.nation);
+            if (e.fall > 0 && (ich == null || !e.waehler.contains(ich.toString()))) continue;
+            String wo = de.niklasmetzger.crownscore.election.AbstimmungService.wo(d, e);
             sb.append("**").append(wo).append(": ").append(e.titel).append("** (Nr. ").append(e.id).append(", bis ").append(TimeUtil.fmt(e.ende))
                     .append(", ").append(e.stimmen.size()).append(" Stimmen)\n").append("Zur Wahl: ").append(String.join(", ", e.optionen)).append('\n');
-            boolean darf = meine != null && (e.parlament ? meine.isBeamter(ich)
-                    : e.nation.equals(meine.key()) && (!"PARLAMENT".equals(meine.wahlmodus) || meine.isBeamter(ich)));
+            boolean darf = ich != null && de.niklasmetzger.crownscore.election.AbstimmungService.darf(d, e, ich);
             if (!darf) continue;
             for (int start = 0; start < e.optionen.size() && zeilen.size() < 5; start += 5) {
                 JsonObject z = new JsonObject();
@@ -711,23 +711,8 @@ final class BotBefehle {
         CrownsData d = d();
         Election e = d.elections.stream().filter(x -> x.id == wahlId && !x.beendet).findFirst().orElse(null);
         if (e == null || option < 0 || option >= e.optionen.size()) return text("Diese Wahl ist vorbei.");
-        Nation n = d.nationOf(ich);
-        if (n == null) return text("Du gehoerst zu keiner Nation.");
-        String wahl = e.optionen.get(option);
-        if (e.parlament) {
-            if (!n.isBeamter(ich)) return text("Im Parlament stimmen Staatschef und Beamte fuer ihre Nation.");
-            boolean geaendert = e.stimmen.containsKey(n.key());
-            e.stimmen.put(n.key(), wahl);
-            d.setDirty();
-            Msg.broadcast(server, n.name + " stimmt im Parlament mit " + wahl + ".");
-            return text((geaendert ? "Stimme von " + n.name + " geaendert: " : "Stimme von " + n.name + " abgegeben: ") + wahl);
-        }
-        if (!e.nation.equals(n.key())) return text("Das ist nicht die Wahl deiner Nation.");
-        if ("PARLAMENT".equals(n.wahlmodus) && !n.isBeamter(ich)) return text(n.name + " waehlt ueber das Parlament. Nur Beamte und der Staatschef stimmen ab.");
-        boolean geaendert = e.stimmen.containsKey(ich.toString());
-        e.stimmen.put(ich.toString(), wahl);
-        d.setDirty();
-        return text((geaendert ? "Stimme geaendert: " : "Stimme abgegeben: ") + wahl);
+        String m = de.niklasmetzger.crownscore.election.AbstimmungService.stimmen(server, ich, e, e.optionen.get(option), null);
+        return text(m.replaceAll("§.", ""));
     }
 
     /** Vorschlaege fuer Spieler- und Nationsnamen beim Tippen. */

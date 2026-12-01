@@ -42,6 +42,8 @@ public final class WarService {
             discord += "\nIn dieser Kriegsart ist kein offener Kampf erlaubt.";
         }
         DiscordWebhook.kriegsnews(discord);
+        net.minecraft.server.level.ServerPlayer erklaerer = server.getPlayerList().getPlayerByName(erklaertVon);
+        if (erklaerer != null) de.niklasmetzger.crownscore.zeitung.ZeitungFotos.anfordern(erklaerer, "Krieg: " + angreifer.name + " erklärt " + verteidiger.name + " den " + art.anzeige);
 
         EvidenceEntry e = new EvidenceEntry();
         e.zeit = w.start;

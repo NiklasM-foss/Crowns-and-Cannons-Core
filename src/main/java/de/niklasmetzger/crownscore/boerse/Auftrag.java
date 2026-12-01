@@ -31,6 +31,8 @@ public class Auftrag {
     public long erstellt;
     /** Lager des Erstellers fuer die Lieferung: "dim|x|y|z", leer = Abholfach. */
     public String anschluss = "";
+    /** Ablauf (ms), 0 = ohne Frist. Danach geht die Treuhand zurueck (Lieferauftrag bis zu einem Tag). */
+    public long frist;
 
     public boolean nation() {
         return konto.startsWith("n:");
@@ -58,6 +60,7 @@ public class Auftrag {
         t.putInt("loseGesamt", loseGesamt);
         t.putLong("erstellt", erstellt);
         t.putString("anschluss", anschluss);
+        t.putLong("frist", frist);
         return t;
     }
 
@@ -82,6 +85,7 @@ public class Auftrag {
         a.loseGesamt = t.getInt("loseGesamt");
         a.erstellt = t.getLong("erstellt");
         a.anschluss = t.getString("anschluss");
+        a.frist = t.getLong("frist");
         return a;
     }
 }

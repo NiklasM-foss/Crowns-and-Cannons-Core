@@ -66,6 +66,8 @@ public final class GerichtService {
     static boolean offen;
     static String titel = "";
     static UUID vorsitz;
+    /** Fall der laufenden Verhandlung, 0 = freie Verhandlung ohne Klage. */
+    static int aktFall;
 
     private GerichtService() {}
 
@@ -77,6 +79,12 @@ public final class GerichtService {
         offen = false;
         titel = "";
         vorsitz = null;
+        aktFall = 0;
+    }
+
+    /** Die Geschworenen eines Falls haben abgestimmt (von der Wahl gerufen). */
+    public static void geschworeneFertig(MinecraftServer server, de.niklasmetzger.crownscore.data.Election e) {
+        GerichtFaelle.fertig(server, e);
     }
 
     public static boolean offen() {
@@ -159,6 +167,8 @@ public final class GerichtService {
                 + (buehne.bereit() ? " Zuhören auf der Gerichts-Bühne im Discord." : "") + " Zu Wort melden: Rednerpult oder §e/gericht melden§f.");
         buehne.melden("**Gericht:** Die Verhandlung „" + thema + "“ ist eröffnet, Vorsitz " + name + ". Zu Wort melden: Hand heben auf der Bühne oder am Rednerpult im Spiel.");
         CrownsCore.LOGGER.info("Gericht: {} eröffnet „{}“", name, thema);
+        aktFall = 0;
+        de.niklasmetzger.crownscore.zeitung.ZeitungFotos.anfordern(p, "Gericht: Verhandlung „" + thema + "“ eröffnet");
         aktualisieren(p.server);
         return "§aVerhandlung „" + thema + "“ eröffnet.";
     }
@@ -173,6 +183,12 @@ public final class GerichtService {
         titel = "";
         vorsitz = null;
         MELDUNGEN.clear();
+        GerichtData.Fall f = aktFall == 0 ? null : GerichtData.get(p.server).fall(aktFall);
+        if (f != null && f.status == GerichtData.Status.VERHANDLUNG) {
+            f.status = GerichtData.Status.OFFEN; // ohne Urteil vertagt
+            GerichtData.get(p.server).setDirty();
+        }
+        aktFall = 0;
         Msg.broadcast(p.server, "§6Gericht: §fDie Verhandlung „" + alt + "“ ist geschlossen.");
         buehne.melden("**Gericht:** Die Verhandlung „" + alt + "“ ist geschlossen.");
         CrownsCore.LOGGER.info("Gericht: {} schließt „{}“", p.getGameProfile().getName(), alt);
@@ -314,8 +330,23 @@ public final class GerichtService {
     }
 
     static GerichtNetz.Stand stand(ServerPlayer p, boolean oeffnen, String meldung) {
+        GerichtData d = GerichtData.get(p.server);
+        List<GerichtNetz.FallInfo> faelle = new ArrayList<>();
+        List<GerichtData.Fall> l = new ArrayList<>(d.faelle);
+        java.util.Collections.reverse(l);
+        for (GerichtData.Fall f : l) {
+            boolean erledigt = f.status == GerichtData.Status.ENTSCHIEDEN || f.status == GerichtData.Status.ABGEWIESEN;
+            // Erledigte nur die letzten Tage
+            if (erledigt && f.entschieden < de.niklasmetzger.crownscore.util.TimeUtil.now() - 7L * 24 * 3_600_000) continue;
+            if (faelle.size() >= 60) break;
+            faelle.add(new GerichtNetz.FallInfo(f.id, f.klaegerName, f.beklagterName, f.grund, f.status.name(), f.urteil.replace("\n", "; ")));
+        }
+        GerichtData.Fall akt = aktFall == 0 ? null : d.fall(aktFall);
+        boolean abstimmung = akt != null && akt.wahl != 0 && GerichtFaelle.laeuft(p.server, akt);
         return new GerichtNetz.Stand(oeffnen, offen, titel, vorsitz == null ? "" : Names.of(p.server, vorsitz), richter(p), buehne.bereit(),
-                eintraege(p.server), meldung == null ? "" : meldung);
+                eintraege(p.server), meldung == null ? "" : meldung, faelle, akt == null ? 0 : akt.id,
+                akt == null ? "" : GerichtFaelle.namen(p.server, akt), d.pool.size(), abstimmung, akt == null ? "" : akt.geschworenenErgebnis,
+                !d.gefaengnis.isEmpty());
     }
 
     static void senden(ServerPlayer p, boolean oeffnen, String meldung) {
@@ -365,6 +396,14 @@ public final class GerichtService {
         return out;
     }
 
+    private static int zahl(String s) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** Handlung aus der Oberflaeche. */
     public static void aktion(ServerPlayer p, GerichtNetz.Aktion a) {
         if (!richter(p)) {
@@ -378,6 +417,32 @@ public final class GerichtService {
             case GerichtNetz.Aktion.ENTZIEHEN -> wort(p, a.text(), false);
             case GerichtNetz.Aktion.ALLE_ENTZIEHEN -> alleEntziehen(p);
             case GerichtNetz.Aktion.ABLEHNEN -> ablehnen(p, a.text());
+            case GerichtNetz.Aktion.VERHANDELN -> GerichtFaelle.verhandeln(p, zahl(a.text()));
+            case GerichtNetz.Aktion.ABWEISEN -> GerichtFaelle.abweisen(p, zahl(a.text()), "");
+            case GerichtNetz.Aktion.AUSLOSEN -> GerichtFaelle.auslosen(p, zahl(a.text()));
+            case GerichtNetz.Aktion.ERNENNEN, GerichtNetz.Aktion.ENTLASSEN -> {
+                var u = de.niklasmetzger.crownscore.util.Names.lookup(p.server, a.text().trim());
+                yield u.isEmpty() ? "§cKeinen Spieler „" + a.text().trim() + "“ gefunden."
+                        : GerichtFaelle.ernennen(p, u.get(), a.art() == GerichtNetz.Aktion.ERNENNEN);
+            }
+            case GerichtNetz.Aktion.ABSTIMMEN -> GerichtFaelle.abstimmen(p, zahl(a.text()));
+            case GerichtNetz.Aktion.AUSZAEHLEN -> GerichtFaelle.auszaehlen(p);
+            case GerichtNetz.Aktion.URTEIL -> {
+                String[] t = a.text().split("\\|", 4);
+                GerichtFaelle.Strafe s;
+                try {
+                    s = GerichtFaelle.Strafe.valueOf(t[0]);
+                } catch (IllegalArgumentException e) {
+                    yield "§cUnbekannte Strafe.";
+                }
+                double wert;
+                try {
+                    wert = t.length > 1 && !t[1].isBlank() ? Double.parseDouble(t[1].replace(',', '.')) : 0;
+                } catch (NumberFormatException e) {
+                    yield "§cDer Wert ist keine Zahl.";
+                }
+                yield GerichtFaelle.urteil(p, s, wert, t.length > 2 && "1".equals(t[2]), t.length > 3 ? t[3] : "");
+            }
             default -> "";
         };
         senden(p, false, m);

@@ -20,7 +20,7 @@ import java.util.UUID;
  * Spieler ohne Crowns Core koennen sich verbinden, sie sehen dann nur keine Umhaenge und keine Flaggen auf der Karte.
  */
 public final class CcNetwork {
-    private static final String VERSION = "7"; // 7 = Gericht (1.12.0), 6 = Warenboerse (1.11.0), 2 = Flaggen auf der Karte (1.4.0), 3 = Staedte (1.5.0), 4 = Stadtgebiet je Stadt (1.9.0), 5 = Navi (1.10.0); alte Clients muessen updaten
+    private static final String VERSION = "8"; // 8 = Zeitung, Abstimmungen, Klagen (1.13.0), 7 = Gericht (1.12.0), 6 = Warenboerse (1.11.0), 2 = Flaggen auf der Karte (1.4.0), 3 = Staedte (1.5.0), 4 = Stadtgebiet je Stadt (1.9.0), 5 = Navi (1.10.0); alte Clients muessen updaten
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(CrownsCore.MODID, "main"), () -> VERSION,
             NetworkRegistry.acceptMissingOr(VERSION), NetworkRegistry.acceptMissingOr(VERSION));
@@ -257,6 +257,24 @@ public final class CcNetwork {
                     if (p != null) de.niklasmetzger.crownscore.boerse.BoerseService.aktion(p, msg);
                 })
                 .add();
+        CHANNEL.messageBuilder(de.niklasmetzger.crownscore.boerse.BoerseNetz.Preise.class, 13, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(de.niklasmetzger.crownscore.boerse.BoerseNetz.Preise::write).decoder(de.niklasmetzger.crownscore.boerse.BoerseNetz.Preise::read)
+                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> de.niklasmetzger.crownscore.client.BoerseScreen.preise(msg)))
+                .add();
+        CHANNEL.messageBuilder(de.niklasmetzger.crownscore.election.AbstimmungNetz.Stand.class, 14, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(de.niklasmetzger.crownscore.election.AbstimmungNetz.Stand::write).decoder(de.niklasmetzger.crownscore.election.AbstimmungNetz.Stand::read)
+                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> de.niklasmetzger.crownscore.client.AbstimmungScreen.stand(msg)))
+                .add();
+        CHANNEL.messageBuilder(de.niklasmetzger.crownscore.election.AbstimmungNetz.Aktion.class, 15, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(de.niklasmetzger.crownscore.election.AbstimmungNetz.Aktion::write).decoder(de.niklasmetzger.crownscore.election.AbstimmungNetz.Aktion::read)
+                .consumerMainThread((msg, ctx) -> {
+                    ServerPlayer p = ctx.get().getSender();
+                    if (p != null) de.niklasmetzger.crownscore.election.AbstimmungService.aktion(p, msg);
+                })
+                .add();
+        de.niklasmetzger.crownscore.zeitung.ZeitungNetz.registrieren(CHANNEL);
         CHANNEL.messageBuilder(de.niklasmetzger.crownscore.gericht.GerichtNetz.Stand.class, 11, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(de.niklasmetzger.crownscore.gericht.GerichtNetz.Stand::write).decoder(de.niklasmetzger.crownscore.gericht.GerichtNetz.Stand::read)
                 .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,

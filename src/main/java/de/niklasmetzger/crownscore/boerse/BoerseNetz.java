@@ -83,8 +83,9 @@ public final class BoerseNetz {
         }
     }
 
+    /** frist = Restzeit in ms, 0 = ohne Frist. */
     public record Eintrag(long id, boolean gesuch, String name, ItemStack ware, int menge, List<Preis> preise,
-                          int lose, int loseGesamt, boolean eigen) {}
+                          int lose, int loseGesamt, boolean eigen, long frist) {}
 
     /** Server -> Client: alles, was die Oberflaeche zeigt. oeffnen = Fenster aufmachen (sonst nur aktualisieren). */
     public record Stand(boolean oeffnen, String anschluss, boolean lagerBereit, String konto, double kontostand, double gebuehr,
@@ -108,6 +109,7 @@ public final class BoerseNetz {
                 b.writeVarInt(e.lose());
                 b.writeVarInt(e.loseGesamt());
                 b.writeBoolean(e.eigen());
+                b.writeVarLong(e.frist());
             }
             posten(b, abholfach);
             b.writeUtf(meldung, 300);
@@ -124,7 +126,7 @@ public final class BoerseNetz {
             List<Eintrag> l = new ArrayList<>();
             for (int i = 0; i < n; i++) {
                 l.add(new Eintrag(b.readVarLong(), b.readBoolean(), b.readUtf(100), b.readItem(), b.readVarInt(), Preis.liste(b),
-                        b.readVarInt(), b.readVarInt(), b.readBoolean()));
+                        b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarLong()));
             }
             List<Posten> fach = posten(b);
             return new Stand(oe, an, bereit, konto, stand, geb, best, l, fach, b.readUtf(300));
@@ -147,15 +149,20 @@ public final class BoerseNetz {
     }
 
     /** Client -> Server: eine Handlung in der Oberflaeche. */
-    public record Aktion(int art, long id, int lose, int option, boolean gesuch, ItemStack ware, int menge, List<Preis> preise) {
-        public static final int AKTUALISIEREN = 0, ERSTELLEN = 1, ANNEHMEN = 2, ZURUECKZIEHEN = 3, ABHOLEN_LAGER = 4, ABHOLEN_INVENTAR = 5;
+    /** fristStunden nur beim Erstellen: 0 = ohne Frist. */
+    public record Aktion(int art, long id, int lose, int option, boolean gesuch, ItemStack ware, int menge, List<Preis> preise, int fristStunden) {
+        public static final int AKTUALISIEREN = 0, ERSTELLEN = 1, ANNEHMEN = 2, ZURUECKZIEHEN = 3, ABHOLEN_LAGER = 4, ABHOLEN_INVENTAR = 5, PREISE = 6;
+
+        public Aktion(int art, long id, int lose, int option, boolean gesuch, ItemStack ware, int menge, List<Preis> preise) {
+            this(art, id, lose, option, gesuch, ware, menge, preise, 0);
+        }
 
         public static Aktion einfach(int art, long id, int lose) {
-            return new Aktion(art, id, lose, 0, false, ItemStack.EMPTY, 0, List.of());
+            return new Aktion(art, id, lose, 0, false, ItemStack.EMPTY, 0, List.of(), 0);
         }
 
         public static Aktion annehmen(long id, int lose, int option) {
-            return new Aktion(ANNEHMEN, id, lose, option, false, ItemStack.EMPTY, 0, List.of());
+            return new Aktion(ANNEHMEN, id, lose, option, false, ItemStack.EMPTY, 0, List.of(), 0);
         }
 
         public void write(FriendlyByteBuf b) {
@@ -167,11 +174,54 @@ public final class BoerseNetz {
             b.writeItem(ware);
             b.writeVarInt(menge);
             Preis.liste(b, preise);
+            b.writeVarInt(fristStunden);
         }
 
         public static Aktion read(FriendlyByteBuf b) {
             return new Aktion(b.readVarInt(), b.readVarLong(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readItem(), b.readVarInt(),
-                    Preis.liste(b));
+                    Preis.liste(b), b.readVarInt());
+        }
+    }
+
+    /**
+     * Preisverlauf eines Gegenstands (nur Abschluesse gegen reines Geld, Preis je Stueck). tage = Durchschnitt je Tag
+     * der letzten 30 Tage, aeltester zuerst, NaN = an dem Tag kein Abschluss.
+     */
+    public record PreisInfo(ItemStack item, double letzter, double schnitt7, long menge7, long menge30, int abschluesse, double[] tage,
+                            double min30, double max30) {}
+
+    /** Server -> Client: Preisverlauf aller gehandelten Gegenstaende, meistgehandelte zuerst. */
+    public record Preise(List<PreisInfo> liste) {
+        public void write(FriendlyByteBuf b) {
+            b.writeVarInt(liste.size());
+            for (PreisInfo p : liste) {
+                b.writeItem(p.item());
+                b.writeDouble(p.letzter());
+                b.writeDouble(p.schnitt7());
+                b.writeVarLong(p.menge7());
+                b.writeVarLong(p.menge30());
+                b.writeVarInt(p.abschluesse());
+                b.writeVarInt(p.tage().length);
+                for (double d : p.tage()) b.writeDouble(d);
+                b.writeDouble(p.min30());
+                b.writeDouble(p.max30());
+            }
+        }
+
+        public static Preise read(FriendlyByteBuf b) {
+            int n = Math.min(b.readVarInt(), 1000);
+            List<PreisInfo> l = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                ItemStack it = b.readItem();
+                double letzter = b.readDouble(), schnitt = b.readDouble();
+                long m7 = b.readVarLong(), m30 = b.readVarLong();
+                int ab = b.readVarInt();
+                int t = Math.min(b.readVarInt(), 400);
+                double[] tage = new double[t];
+                for (int k = 0; k < t; k++) tage[k] = b.readDouble();
+                l.add(new PreisInfo(it, letzter, schnitt, m7, m30, ab, tage, b.readDouble(), b.readDouble()));
+            }
+            return new Preise(l);
         }
     }
 }

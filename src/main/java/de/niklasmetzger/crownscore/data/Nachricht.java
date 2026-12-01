@@ -15,6 +15,8 @@ public class Nachricht {
     public boolean gelesen;
     /** Befehl hinter einem Knopf in der Nachricht, leer = keiner. */
     public String befehl = "";
+    /** Beigelegter Gegenstand (z.B. die Zeitung), leer = keiner oder schon abgeholt. */
+    public net.minecraft.world.item.ItemStack anhang = net.minecraft.world.item.ItemStack.EMPTY;
 
     public CompoundTag toNbt() {
         CompoundTag t = new CompoundTag();
@@ -25,6 +27,7 @@ public class Nachricht {
         t.putLong("zeit", zeit);
         t.putBoolean("gelesen", gelesen);
         t.putString("befehl", befehl);
+        if (!anhang.isEmpty()) t.put("anhang", anhang.save(new CompoundTag()));
         return t;
     }
 
@@ -37,6 +40,7 @@ public class Nachricht {
         n.zeit = t.getLong("zeit");
         n.gelesen = t.getBoolean("gelesen");
         n.befehl = t.getString("befehl");
+        if (t.contains("anhang")) n.anhang = net.minecraft.world.item.ItemStack.of(t.getCompound("anhang"));
         return n;
     }
 }

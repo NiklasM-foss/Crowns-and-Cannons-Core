@@ -2,6 +2,8 @@ package de.niklasmetzger.crownscore.gericht;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -44,6 +46,86 @@ public final class GerichtCommand {
                 .then(Commands.literal("entziehen")
                         .then(Commands.argument("spieler", GameProfileArgument.gameProfile())
                                 .executes(ctx -> wort(ctx, false))))
+                .then(Commands.literal("klage")
+                        .then(Commands.argument("spieler", GameProfileArgument.gameProfile())
+                                .then(Commands.argument("grund", StringArgumentType.greedyString())
+                                        .executes(ctx -> {
+                                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                            Collection<GameProfile> gps = GameProfileArgument.getGameProfiles(ctx, "spieler");
+                                            if (gps.size() != 1) return antwort(ctx, "§cBitte genau einen Spieler angeben.");
+                                            return antwort(ctx, GerichtFaelle.klage(p, gps.iterator().next(), StringArgumentType.getString(ctx, "grund")));
+                                        }))))
+                .then(Commands.literal("faelle")
+                        .executes(ctx -> faelle(ctx, false))
+                        .then(Commands.literal("alle").executes(ctx -> faelle(ctx, true))))
+                .then(Commands.literal("verhandeln")
+                        .then(Commands.argument("nr", IntegerArgumentType.integer(1))
+                                .executes(ctx -> antwort(ctx, GerichtFaelle.verhandeln(ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "nr"))))))
+                .then(Commands.literal("abweisen")
+                        .then(Commands.argument("nr", IntegerArgumentType.integer(1))
+                                .executes(ctx -> antwort(ctx, GerichtFaelle.abweisen(ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "nr"), "")))
+                                .then(Commands.argument("grund", StringArgumentType.greedyString())
+                                        .executes(ctx -> antwort(ctx, GerichtFaelle.abweisen(ctx.getSource().getPlayerOrException(),
+                                                IntegerArgumentType.getInteger(ctx, "nr"), StringArgumentType.getString(ctx, "grund")))))))
+                .then(Commands.literal("geschworene")
+                        .then(Commands.literal("anmelden").executes(ctx -> antwort(ctx, GerichtFaelle.anmelden(ctx.getSource().getPlayerOrException(), true))))
+                        .then(Commands.literal("abmelden").executes(ctx -> antwort(ctx, GerichtFaelle.anmelden(ctx.getSource().getPlayerOrException(), false))))
+                        .then(Commands.literal("auslosen")
+                                .executes(ctx -> antwort(ctx, GerichtFaelle.auslosen(ctx.getSource().getPlayerOrException(), 0)))
+                                .then(Commands.argument("anzahl", IntegerArgumentType.integer(1, 25))
+                                        .executes(ctx -> antwort(ctx, GerichtFaelle.auslosen(ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "anzahl"))))))
+                        .then(Commands.literal("ernennen")
+                                .then(Commands.argument("spieler", GameProfileArgument.gameProfile())
+                                        .executes(ctx -> geschworener(ctx, true))))
+                        .then(Commands.literal("entlassen")
+                                .then(Commands.argument("spieler", GameProfileArgument.gameProfile())
+                                        .executes(ctx -> geschworener(ctx, false))))
+                        .then(Commands.literal("abstimmen")
+                                .then(Commands.argument("minuten", IntegerArgumentType.integer(1, 10080))
+                                        .executes(ctx -> antwort(ctx, GerichtFaelle.abstimmen(ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "minuten"))))))
+                        .then(Commands.literal("auszaehlen").executes(ctx -> antwort(ctx, GerichtFaelle.auszaehlen(ctx.getSource().getPlayerOrException())))))
+                .then(Commands.literal("urteil")
+                        .then(Commands.literal("freispruch")
+                                .executes(ctx -> urteil(ctx, GerichtFaelle.Strafe.FREISPRUCH, 0, false, ""))
+                                .then(Commands.argument("begruendung", StringArgumentType.greedyString())
+                                        .executes(ctx -> urteil(ctx, GerichtFaelle.Strafe.FREISPRUCH, 0, false, StringArgumentType.getString(ctx, "begruendung")))))
+                        .then(Commands.literal("geldstrafe")
+                                .then(Commands.argument("betrag", DoubleArgumentType.doubleArg(0.01))
+                                        .then(Commands.literal("klaeger")
+                                                .executes(ctx -> urteil(ctx, GerichtFaelle.Strafe.GELDSTRAFE, DoubleArgumentType.getDouble(ctx, "betrag"), true, ""))
+                                                .then(Commands.argument("begruendung", StringArgumentType.greedyString())
+                                                        .executes(ctx -> urteil(ctx, GerichtFaelle.Strafe.GELDSTRAFE, DoubleArgumentType.getDouble(ctx, "betrag"), true,
+                                                                StringArgumentType.getString(ctx, "begruendung")))))
+                                        .then(Commands.literal("staat")
+                                                .executes(ctx -> urteil(ctx, GerichtFaelle.Strafe.GELDSTRAFE, DoubleArgumentType.getDouble(ctx, "betrag"), false, ""))
+                                                .then(Commands.argument("begruendung", StringArgumentType.greedyString())
+                                                        .executes(ctx -> urteil(ctx, GerichtFaelle.Strafe.GELDSTRAFE, DoubleArgumentType.getDouble(ctx, "betrag"), false,
+                                                                StringArgumentType.getString(ctx, "begruendung")))))))
+                        .then(Commands.literal("haft")
+                                .then(Commands.argument("minuten", IntegerArgumentType.integer(1))
+                                        .executes(ctx -> urteil(ctx, GerichtFaelle.Strafe.HAFT, IntegerArgumentType.getInteger(ctx, "minuten"), false, ""))
+                                        .then(Commands.argument("begruendung", StringArgumentType.greedyString())
+                                                .executes(ctx -> urteil(ctx, GerichtFaelle.Strafe.HAFT, IntegerArgumentType.getInteger(ctx, "minuten"), false,
+                                                        StringArgumentType.getString(ctx, "begruendung"))))))
+                        .then(Commands.literal("bann")
+                                .then(Commands.argument("stunden", IntegerArgumentType.integer(1))
+                                        .executes(ctx -> urteil(ctx, GerichtFaelle.Strafe.BANN, IntegerArgumentType.getInteger(ctx, "stunden"), false, ""))
+                                        .then(Commands.argument("begruendung", StringArgumentType.greedyString())
+                                                .executes(ctx -> urteil(ctx, GerichtFaelle.Strafe.BANN, IntegerArgumentType.getInteger(ctx, "stunden"), false,
+                                                        StringArgumentType.getString(ctx, "begruendung")))))))
+                .then(Commands.literal("gefaengnis")
+                        .then(Commands.literal("setzen").executes(ctx -> {
+                            if (!CommandUtil.admin(ctx.getSource())) return 0;
+                            return antwort(ctx, GerichtFaelle.gefaengnisSetzen(ctx.getSource().getPlayerOrException()));
+                        })))
+                .then(Commands.literal("freilassen")
+                        .then(Commands.argument("spieler", GameProfileArgument.gameProfile())
+                                .executes(ctx -> {
+                                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                    int n = 0;
+                                    for (GameProfile gp : GameProfileArgument.getGameProfiles(ctx, "spieler")) n += antwort(ctx, GerichtFaelle.freilassen(p, gp.getId()));
+                                    return n;
+                                })))
                 .then(Commands.literal("richter")
                         .executes(GerichtCommand::richterListe)
                         .then(Commands.literal("ernennen")
@@ -52,6 +134,24 @@ public final class GerichtCommand {
                         .then(Commands.literal("entlassen")
                                 .then(Commands.argument("spieler", GameProfileArgument.gameProfile())
                                         .executes(ctx -> richter(ctx, false))))));
+    }
+
+    private static int faelle(CommandContext<CommandSourceStack> ctx, boolean alle) {
+        Msg.info(ctx.getSource(), alle ? "Alle Fälle (neueste zuerst):" : "Offene Fälle:");
+        for (String z : GerichtFaelle.liste(ctx.getSource().getServer(), alle)) ctx.getSource().sendSystemMessage(Msg.text(" " + z));
+        return 1;
+    }
+
+    private static int geschworener(CommandContext<CommandSourceStack> ctx, boolean ernennen) throws CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        int n = 0;
+        for (GameProfile gp : GameProfileArgument.getGameProfiles(ctx, "spieler")) n += antwort(ctx, GerichtFaelle.ernennen(p, gp.getId(), ernennen));
+        return n;
+    }
+
+    private static int urteil(CommandContext<CommandSourceStack> ctx, GerichtFaelle.Strafe s, double wert, boolean anKlaeger, String grund)
+            throws CommandSyntaxException {
+        return antwort(ctx, GerichtFaelle.urteil(ctx.getSource().getPlayerOrException(), s, wert, anKlaeger, grund));
     }
 
     private static int antwort(CommandContext<CommandSourceStack> ctx, String m) {

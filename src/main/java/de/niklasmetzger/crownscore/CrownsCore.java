@@ -63,6 +63,7 @@ public class CrownsCore {
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, CrownsConfig.SPEC);
         // Zugangsdaten getrennt: COMMON-Configs schickt Forge nicht an die Spieler (die Server-Config schon)
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, de.niklasmetzger.crownscore.config.CrownsGeheim.SPEC, "crownscore-geheim.toml");
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, de.niklasmetzger.crownscore.config.CrownsClientConfig.SPEC, "crownscore-client.toml");
         net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus().addListener(
                 (net.minecraftforge.fml.event.config.ModConfigEvent.Reloading e) -> {
                     if (e.getConfig().getSpec() == CrownsConfig.SPEC) de.niklasmetzger.crownscore.config.CrownsGeheim.uebernehmen();
@@ -88,6 +89,8 @@ public class CrownsCore {
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.world.NaviService.NaviEvents());
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.log.InvSee.InvSeeEvents());
         MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.boerse.BoerseService.BoerseEvents());
+        MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.gericht.GerichtFaelle.Events());
+        MinecraftForge.EVENT_BUS.register(new de.niklasmetzger.crownscore.zeitung.ZeitungService.Events());
         de.niklasmetzger.crownscore.boerse.BoerseRegistry.register(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
         de.niklasmetzger.crownscore.net.CcNetwork.init();
     }
@@ -120,6 +123,7 @@ public class CrownsCore {
         de.niklasmetzger.crownscore.world.NaviCommand.register(d);
         de.niklasmetzger.crownscore.boerse.BoerseCommand.register(d);
         de.niklasmetzger.crownscore.gericht.GerichtCommand.register(d);
+        de.niklasmetzger.crownscore.zeitung.ZeitungCommand.register(d);
     }
 
     /** Nach allen Mods: eigene Befehle nach Rolle ausblenden, alle Befehle ueber command.<name> steuerbar machen. */
@@ -154,6 +158,7 @@ public class CrownsCore {
         LogDatabase.open(event.getServer());
         de.niklasmetzger.crownscore.flag.CapeService.reset();
         de.niklasmetzger.crownscore.gericht.GerichtService.zuruecksetzen();
+        de.niklasmetzger.crownscore.zeitung.ZeitungService.start(event.getServer());
         de.niklasmetzger.crownscore.flag.MapFlagService.reset();
         de.niklasmetzger.crownscore.handel.WappenStore.load(event.getServer());
         de.niklasmetzger.crownscore.world.EroberungService.reset();

@@ -24,6 +24,14 @@ public class Election {
     public boolean amt;
     public boolean beendet;
     public String ergebnis = "";
+    /** Abstimmung der Geschworenen in diesem Gerichtsfall (0 = keine). */
+    public int fall;
+    /** Wenn nicht leer: nur diese Spieler (UUIDs) duerfen abstimmen. */
+    public final java.util.Set<String> waehler = new java.util.LinkedHashSet<>();
+    /** Umfrage im Discord: Kanal und Nachricht, leer = keine. */
+    public String dcKanal = "", dcNachricht = "";
+    /** Stimmen aus der Discord-Umfrage: Discord-ID zu Option (zum Zuruecknehmen). */
+    public final Map<String, String> dcStimmen = new LinkedHashMap<>();
 
     public Map<String, Integer> auszaehlung() {
         Map<String, Integer> out = new LinkedHashMap<>();
@@ -47,6 +55,13 @@ public class Election {
         t.putBoolean("amt", amt);
         t.putBoolean("beendet", beendet);
         t.putString("ergebnis", ergebnis);
+        t.putInt("fall", fall);
+        t.put("waehler", NbtUtil.strings(waehler));
+        t.putString("dcKanal", dcKanal);
+        t.putString("dcNachricht", dcNachricht);
+        CompoundTag dc = new CompoundTag();
+        for (Map.Entry<String, String> e : dcStimmen.entrySet()) dc.putString(e.getKey(), e.getValue());
+        t.put("dcStimmen", dc);
         return t;
     }
 
@@ -64,6 +79,12 @@ public class Election {
         e.amt = t.getBoolean("amt");
         e.beendet = t.getBoolean("beendet");
         e.ergebnis = t.getString("ergebnis");
+        e.fall = t.getInt("fall");
+        e.waehler.addAll(NbtUtil.stringList(t, "waehler"));
+        e.dcKanal = t.getString("dcKanal");
+        e.dcNachricht = t.getString("dcNachricht");
+        CompoundTag dc = t.getCompound("dcStimmen");
+        for (String k : dc.getAllKeys()) e.dcStimmen.put(k, dc.getString(k));
         return e;
     }
 }

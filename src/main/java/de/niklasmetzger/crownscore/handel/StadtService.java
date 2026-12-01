@@ -283,6 +283,13 @@ public final class StadtService {
         if (n != null) Postfach.nation(server, n, "Stadt anerkannt", s.name + " ist jetzt eine anerkannte Stadt von " + nation + " (bestaetigt von " + admin
                 + "). " + nation + " hat damit " + anzahl(d, n.key()) + " Staedte, Villager-Grenze: " + VillagerHandel.grenzeText(d, n.key()) + ".", null);
         if (imSpiel) AntragService.erledigt(s.antragId, "annehmen", admin, "");
+        // Foto fuer die Zeitung von jemandem, der gerade in der Stadt ist
+        for (net.minecraft.server.level.ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (s.pos != null && p.level().dimension().location().toString().equals(s.dim) && p.blockPosition().distSqr(s.pos) < 96 * 96) {
+                de.niklasmetzger.crownscore.zeitung.ZeitungFotos.anfordern(p, "Stadtgründung: " + s.name + " ist eine anerkannte Stadt von " + nation);
+                break;
+            }
+        }
         de.niklasmetzger.crownscore.discord.DiscordWebhook.antraege(":white_check_mark: Stadt **" + s.name + "** (" + nation + ") von " + admin + " bestaetigt.");
         return null;
     }

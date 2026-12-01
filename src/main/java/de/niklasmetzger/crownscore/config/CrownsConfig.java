@@ -23,6 +23,21 @@ public final class CrownsConfig {
     public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_NEWS;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_ANTRAEGE;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_CHAT;
+    public static final ForgeConfigSpec.ConfigValue<String> BOT_KANAL_ABSTIMMUNGEN;
+    public static final ForgeConfigSpec.BooleanValue BOT_UMFRAGEN;
+    public static final ForgeConfigSpec.BooleanValue ZEITUNG_AKTIV;
+    public static final ForgeConfigSpec.ConfigValue<String> ZEITUNG_NAME;
+    public static final ForgeConfigSpec.ConfigValue<String> ZEITUNG_UHRZEIT;
+    public static final ForgeConfigSpec.ConfigValue<String> ZEITUNG_MODELL;
+    public static final ForgeConfigSpec.ConfigValue<String> ZEITUNG_URL;
+    public static final ForgeConfigSpec.IntValue ZEITUNG_EMPFAENGER_TAGE;
+    public static final ForgeConfigSpec.BooleanValue ZEITUNG_DISCORD;
+    public static final ForgeConfigSpec.ConfigValue<String> ZEITUNG_KANAL;
+    public static final ForgeConfigSpec.BooleanValue ZEITUNG_AUTO_FOTOS;
+    public static final ForgeConfigSpec.IntValue GERICHT_GESCHWORENE;
+    public static final ForgeConfigSpec.DoubleValue GERICHT_STRAFE_MAX;
+    public static final ForgeConfigSpec.IntValue GERICHT_HAFT_MAX;
+    public static final ForgeConfigSpec.IntValue GERICHT_BANN_MAX;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_ADMIN_ROLLE;
     public static final ForgeConfigSpec.BooleanValue BOT_ROLLEN;
     public static final ForgeConfigSpec.ConfigValue<String> BOT_ROLLE_CHEF;
@@ -196,6 +211,9 @@ public final class CrownsConfig {
         BOT_KANAL_NEWS = b.comment("Kanal fuer allgemeine Meldungen, leer = Kriegsnachrichten").define("kanalNews", "");
         BOT_KANAL_ANTRAEGE = b.comment("Kanal fuer Stadtantraege mit Knoepfen (nur Admins sollten ihn sehen), leer = News").define("kanalAntraege", "");
         BOT_KANAL_CHAT = b.comment("Kanal der Chat-Bruecke Minecraft <-> Discord").define("kanalChat", "");
+        BOT_KANAL_ABSTIMMUNGEN = b.comment("Kanal fuer die Umfragen zu Wahlen, Parlaments- und Geschworenenabstimmungen, leer = News").define("kanalAbstimmungen", "");
+        BOT_UMFRAGEN = b.comment("Jede Wahl und Abstimmung auch als Discord-Umfrage (gezaehlt werden nur verknuepfte, stimmberechtigte Konten)")
+                .define("umfragen", true);
         BOT_ADMIN_ROLLE = b.comment("Discord-Rolle, deren Mitglieder Admin-Befehle nutzen duerfen. Sonst zaehlt das verknuepfte Minecraft-Konto (OP oder allgemein.admins)")
                 .define("adminRolle", "");
         BOT_ROLLEN = b.comment("Jede Nation bekommt eine Discord-Rolle, dazu Rollen fuer Staatschefs und Beamte").define("nationsRollen", true);
@@ -209,6 +227,28 @@ public final class CrownsConfig {
         BOT_CHAT = b.comment("Chat-Bruecke einschalten (braucht kanalChat)").define("chatBruecke", true);
         BOT_PAUSE_MAX = b.comment("So viele Tage Pause darf sich ein Spieler per /pause im Discord selbst anmelden").defineInRange("pauseMaxTage", 14, 1, 365);
         BOT_KARTE_LINK = b.comment("Link zur Online-Karte fuer /karte (leer = nur das Bild)").define("karteLink", "");
+        b.pop();
+
+        b.comment("Tageszeitung: jeden Tag eine Ausgabe aus allem, was auf dem Server passiert ist, geschrieben von einem Sprachmodell",
+                "(NVIDIA NIM, Schluessel nimSchluessel in config/crownscore-geheim.toml; ohne Schluessel eine schlichte Ausgabe ohne Modell).",
+                "Jeder Spieler bekommt sie als Gegenstand ins Postfach. Fotos kommen von der Reporter-Kamera und automatisch von Clients.").push("zeitung");
+        ZEITUNG_AKTIV = b.comment("Zeitung an").define("aktiv", true);
+        ZEITUNG_NAME = b.comment("Name der Zeitung").define("name", "Crowns Kurier");
+        ZEITUNG_UHRZEIT = b.comment("Uhrzeit der neuen Ausgabe (Serverzeit, HH:MM)").define("uhrzeit", "07:00");
+        ZEITUNG_MODELL = b.comment("Modell bei NVIDIA NIM").define("modell", "meta/llama-3.3-70b-instruct");
+        ZEITUNG_URL = b.comment("Adresse der Chat-Schnittstelle (OpenAI-kompatibel)").define("url", "https://integrate.api.nvidia.com/v1/chat/completions");
+        ZEITUNG_EMPFAENGER_TAGE = b.comment("Ins Postfach bekommen sie alle, die in so vielen Tagen online waren").defineInRange("empfaengerTage", 14, 1, 365);
+        ZEITUNG_DISCORD = b.comment("Ausgabe auch im Discord veroeffentlichen").define("discord", true);
+        ZEITUNG_KANAL = b.comment("Discord-Kanal der Zeitung, leer = News").define("kanal", "");
+        ZEITUNG_AUTO_FOTOS = b.comment("Clients machen bei Ereignissen (Verhandlung, Urteil, Stadtgruendung, Krieg) und ab und zu unterwegs ein Foto",
+                "ohne Bedienelemente. Jeder Spieler kann das in seiner Client-Config abschalten.").define("autoFotos", true);
+        b.pop();
+
+        b.comment("Gericht: Klagen, Geschworene und Urteile").push("gericht");
+        GERICHT_GESCHWORENE = b.comment("So viele Geschworene lost der Richter standardmaessig aus").defineInRange("geschworene", 5, 1, 25);
+        GERICHT_STRAFE_MAX = b.comment("Hoechste Geldstrafe").defineInRange("strafeMax", 1_000_000.0, 0, 1e12);
+        GERICHT_HAFT_MAX = b.comment("Hoechste Haft in Minuten (gezaehlt wird Zeit, die der Spieler online ist)").defineInRange("haftMaxMinuten", 1440, 1, 100_000);
+        GERICHT_BANN_MAX = b.comment("Hoechster Bann in Stunden").defineInRange("bannMaxStunden", 720, 1, 100_000);
         b.pop();
 
         b.comment("Allgemein").push("allgemein");

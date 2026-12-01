@@ -22,6 +22,7 @@ public final class CrownsGeheim {
     public static final ForgeConfigSpec.ConfigValue<String> ANTRAG_SCHLUESSEL;
     public static final ForgeConfigSpec.ConfigValue<String> TABELLE_URL;
     public static final ForgeConfigSpec.ConfigValue<String> TABELLE_SCHLUESSEL;
+    public static final ForgeConfigSpec.ConfigValue<String> NIM_SCHLUESSEL;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -37,6 +38,8 @@ public final class CrownsGeheim {
                 .define("antragSchluessel", "");
         TABELLE_URL = b.comment("Google-Tabelle: Adresse der Web-App des Apps Scripts (endet auf /exec)").define("tabelleUrl", "");
         TABELLE_SCHLUESSEL = b.comment("Google-Tabelle: derselbe Wert wie SCHLUESSEL im Apps Script").define("tabelleSchluessel", "");
+        NIM_SCHLUESSEL = b.comment("Zeitung: API-Schluessel von NVIDIA NIM (build.nvidia.com, beginnt mit nvapi-). Leer = Zeitung ohne Sprachmodell")
+                .define("nimSchluessel", "");
         b.pop();
         SPEC = b.build();
     }

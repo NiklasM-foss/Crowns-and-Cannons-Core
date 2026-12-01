@@ -114,6 +114,43 @@ final class DiscordRest {
         return a;
     }
 
+    /** Nachricht mit JPEG-Bildern (hoechstens 10) in einen Kanal, der Reihe nach in der normalen Warteschlange. */
+    CompletableFuture<JsonElement> nachrichtMitBildern(String kanal, String text, java.util.List<byte[]> bilder) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                JsonObject body = new JsonObject();
+                body.addProperty("content", kuerzen(text, 1990));
+                body.add("allowed_mentions", keinePings());
+                JsonArray att = new JsonArray();
+                for (int i = 0; i < bilder.size(); i++) {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("id", i);
+                    o.addProperty("filename", "foto" + (i + 1) + ".jpg");
+                    att.add(o);
+                }
+                body.add("attachments", att);
+                String grenze = "----crownscore" + System.nanoTime();
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                out.write(("--" + grenze + "\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n")
+                        .getBytes(StandardCharsets.UTF_8));
+                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                for (int i = 0; i < bilder.size(); i++) {
+                    out.write(("\r\n--" + grenze + "\r\nContent-Disposition: form-data; name=\"files[" + i + "]\"; filename=\"foto" + (i + 1)
+                            + ".jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+                    out.write(bilder.get(i));
+                }
+                out.write(("\r\n--" + grenze + "--\r\n").getBytes(StandardCharsets.UTF_8));
+                String pfad = "/channels/" + kanal + "/messages";
+                HttpRequest req = basis(pfad).header("Content-Type", "multipart/form-data; boundary=" + grenze)
+                        .POST(HttpRequest.BodyPublishers.ofByteArray(out.toByteArray())).build();
+                return ausfuehren(req, "POST " + pfad + " (Bilder)");
+            } catch (Exception e) {
+                CrownsCore.LOGGER.warn("Discord-Bot: Bilder konnten nicht gesendet werden: {}", e.toString());
+                return null;
+            }
+        }, normal);
+    }
+
     /** Privatnachricht an ein Discord-Konto. */
     void dm(String nutzer, String text) {
         normal.submit(() -> {

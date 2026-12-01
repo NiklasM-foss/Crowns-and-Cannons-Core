@@ -27,6 +27,26 @@ public class BoerseData extends SavedData {
         }
     }
 
+    /** Ein Abschluss gegen Geld, fuer den Preisverlauf und die Zeitung. */
+    public static final class Handel {
+        public final ItemStack proto;
+        public final double stueckpreis;
+        public final long menge;
+        public final long zeit;
+        public final String kaeufer, verkaeufer;
+
+        public Handel(ItemStack proto, double stueckpreis, long menge, long zeit, String kaeufer, String verkaeufer) {
+            this.proto = proto.copyWithCount(1);
+            this.stueckpreis = stueckpreis;
+            this.menge = menge;
+            this.zeit = zeit;
+            this.kaeufer = kaeufer;
+            this.verkaeufer = verkaeufer;
+        }
+    }
+
+    /** Abschluesse der letzten Zeit, aelteste zuerst (90 Tage, hoechstens 20.000). */
+    public final List<Handel> handel = new ArrayList<>();
     public final Map<Long, Auftrag> auftraege = new LinkedHashMap<>();
     /** Konto -> Gegenstaende, die nicht ins Lager passten oder kein Lager hatten. */
     public final Map<String, List<Posten>> abholfach = new HashMap<>();
@@ -52,6 +72,14 @@ public class BoerseData extends SavedData {
         setDirty();
     }
 
+    /** Abschluss merken und Altes wegwerfen. */
+    public void handel(Handel h) {
+        handel.add(h);
+        long grenze = h.zeit - 90L * 24 * 3600 * 1000;
+        while (!handel.isEmpty() && (handel.get(0).zeit < grenze || handel.size() > 20_000)) handel.remove(0);
+        setDirty();
+    }
+
     @Override
     public CompoundTag save(CompoundTag t) {
         ListTag a = new ListTag();
@@ -73,6 +101,18 @@ public class BoerseData extends SavedData {
         guthaben.forEach((id, v) -> g.putDouble(id.toString(), v));
         t.put("guthaben", g);
         t.putLong("nextId", nextId);
+        ListTag h = new ListTag();
+        for (Handel x : handel) {
+            CompoundTag c = new CompoundTag();
+            c.put("item", x.proto.save(new CompoundTag()));
+            c.putDouble("preis", x.stueckpreis);
+            c.putLong("menge", x.menge);
+            c.putLong("zeit", x.zeit);
+            c.putString("k", x.kaeufer);
+            c.putString("v", x.verkaeufer);
+            h.add(c);
+        }
+        t.put("handel", h);
         return t;
     }
 
@@ -100,6 +140,11 @@ public class BoerseData extends SavedData {
             }
         }
         d.nextId = Math.max(1, t.getLong("nextId"));
+        for (Tag x : t.getList("handel", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) x;
+            ItemStack s = ItemStack.of(c.getCompound("item"));
+            if (!s.isEmpty()) d.handel.add(new Handel(s, c.getDouble("preis"), c.getLong("menge"), c.getLong("zeit"), c.getString("k"), c.getString("v")));
+        }
         return d;
     }
 }

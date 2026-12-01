@@ -69,6 +69,7 @@ public final class DiscordBot {
         this.befehle = new BotBefehle(this);
         int intents = DiscordGateway.GUILDS;
         if (!CrownsConfig.BOT_KANAL_GERICHT_BUEHNE.get().isBlank()) intents |= DiscordGateway.GUILD_VOICE_STATES;
+        if (CrownsConfig.BOT_UMFRAGEN.get()) intents |= DiscordGateway.GUILD_MESSAGE_POLLS;
         if (CrownsConfig.BOT_CHAT.get() && !CrownsConfig.BOT_KANAL_CHAT.get().isBlank()) {
             intents |= DiscordGateway.GUILD_MESSAGES | DiscordGateway.MESSAGE_CONTENT;
         }
@@ -173,9 +174,105 @@ public final class DiscordBot {
             case "MESSAGE_CREATE" -> chatVonDiscord(d);
             case "GUILD_CREATE" -> buehneStart(d);
             case "VOICE_STATE_UPDATE" -> buehneStatus(d);
+            case "MESSAGE_POLL_VOTE_ADD", "MESSAGE_POLL_VOTE_REMOVE" -> umfrageStimme(d, typ.endsWith("ADD"));
             default -> {
             }
         }
+    }
+
+    // ---------------------------------------------------------------- Umfragen (Wahlen und Abstimmungen)
+
+    static String umfrageKanal() {
+        String k = CrownsConfig.BOT_KANAL_ABSTIMMUNGEN.get().trim();
+        return k.isEmpty() ? newsKanal().trim() : k;
+    }
+
+    /**
+     * Umfrage zu einer Wahl in den Abstimmungskanal. Die Nachrichten-ID landet in der Wahl, damit Stimmen aus der Umfrage
+     * zugeordnet werden koennen. Ohne Bot oder Kanal passiert nichts.
+     */
+    public static void umfrage(MinecraftServer server, int wahlId, String frage, List<String> antworten, int stunden, String text) {
+        DiscordBot b = bot;
+        String k = umfrageKanal();
+        if (b == null || !b.bereit || k.isEmpty() || !CrownsConfig.BOT_UMFRAGEN.get() || antworten.size() < 2) return;
+        JsonObject poll = new JsonObject();
+        JsonObject q = new JsonObject();
+        q.addProperty("text", DiscordRest.kuerzen(frage, 300));
+        poll.add("question", q);
+        JsonArray a = new JsonArray();
+        for (int i = 0; i < Math.min(10, antworten.size()); i++) {
+            JsonObject media = new JsonObject();
+            media.addProperty("text", DiscordRest.kuerzen(antworten.get(i), 55));
+            JsonObject ant = new JsonObject();
+            ant.add("poll_media", media);
+            a.add(ant);
+        }
+        poll.add("answers", a);
+        poll.addProperty("duration", Math.max(1, Math.min(768, stunden)));
+        poll.addProperty("allow_multiselect", false);
+        poll.addProperty("layout_type", 1);
+        JsonObject body = new JsonObject();
+        body.addProperty("content", DiscordRest.kuerzen(text, 1990));
+        body.add("allowed_mentions", DiscordRest.keinePings());
+        body.add("poll", poll);
+        b.rest.senden("POST", "/channels/" + k + "/messages", body, false).thenAccept(r -> {
+            if (r == null || !r.isJsonObject() || !r.getAsJsonObject().has("id")) return;
+            String id = r.getAsJsonObject().get("id").getAsString();
+            server.execute(() -> {
+                CrownsData d = CrownsData.get(server);
+                for (de.niklasmetzger.crownscore.data.Election e : d.elections) {
+                    if (e.id != wahlId) continue;
+                    e.dcKanal = k;
+                    e.dcNachricht = id;
+                    d.setDirty();
+                    // Schon vorbei, bevor die Antwort kam: gleich schliessen
+                    if (e.beendet) umfrageBeenden(k, id);
+                }
+            });
+        });
+    }
+
+    /** Umfrage vorzeitig beenden (Wahl ausgezaehlt oder abgebrochen). */
+    public static void umfrageBeenden(String kanal, String nachricht) {
+        DiscordBot b = bot;
+        if (b == null || !b.bereit || kanal == null || kanal.isBlank() || nachricht == null || nachricht.isBlank()) return;
+        b.rest.senden("POST", "/channels/" + kanal + "/polls/" + nachricht + "/expire", null, false);
+    }
+
+    /**
+     * Zeitung veroeffentlichen: erster Teil (Kopf) mit den Fotos, danach jeder Artikel als eigene Nachricht. Ohne Bot
+     * geht nur der Text ueber den News-Webhook.
+     */
+    public static void zeitung(String kanal, List<String> teile, List<byte[]> bilder) {
+        DiscordBot b = bot;
+        String k = kanal == null || kanal.isBlank() ? newsKanal().trim() : kanal.trim();
+        if (b == null || !b.bereit || k.isEmpty()) {
+            String url = de.niklasmetzger.crownscore.config.CrownsGeheim.WEBHOOK_NEWS.get();
+            if (url == null || url.isBlank()) url = de.niklasmetzger.crownscore.config.CrownsGeheim.WEBHOOK_KRIEGSNEWS.get();
+            for (String t : teile) for (String x : teilen(t)) DiscordWebhook.send(url, x);
+            return;
+        }
+        boolean erst = true;
+        for (String t : teile) {
+            for (String x : teilen(t)) {
+                if (erst && !bilder.isEmpty()) b.rest.nachrichtMitBildern(k, x, bilder);
+                else b.rest.nachricht(k, x, null);
+                erst = false;
+            }
+        }
+    }
+
+    /** Privatnachricht an ein Discord-Konto (wenn der Bot laeuft). */
+    public static void dm(String nutzer, String text) {
+        DiscordBot b = bot;
+        if (b != null && b.bereit) b.rest.dm(nutzer, text);
+    }
+
+    private void umfrageStimme(JsonObject d, boolean dazu) {
+        if (!d.has("user_id") || !d.has("message_id") || !d.has("answer_id")) return;
+        String nutzer = d.get("user_id").getAsString(), nachricht = d.get("message_id").getAsString();
+        int antwort = d.get("answer_id").getAsInt();
+        server.execute(() -> de.niklasmetzger.crownscore.election.AbstimmungService.discordStimme(server, nutzer, nachricht, antwort, dazu));
     }
 
     // ---------------------------------------------------------------- Gerichts-Buehne

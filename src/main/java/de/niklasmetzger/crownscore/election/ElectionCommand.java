@@ -54,6 +54,21 @@ public final class ElectionCommand {
                 .then(Commands.literal("enthaltung").executes(ctx -> parlamentStimme(ctx, "Enthaltung")))
                 .then(Commands.literal("status").executes(ctx -> status(ctx, true)))
                 .then(Commands.literal("abbrechen").executes(ctx -> abbrechen(ctx, true, null))));
+        d.register(Commands.literal("stimmzettel")
+                .executes(ctx -> {
+                    AbstimmungService.oeffnen(CommandUtil.player(ctx));
+                    return 1;
+                })
+                .then(Commands.argument("nr", IntegerArgumentType.integer(1))
+                        .then(Commands.argument("option", StringArgumentType.greedyString())
+                                .executes(ctx -> {
+                                    ServerPlayer p = CommandUtil.player(ctx);
+                                    Election e = AbstimmungService.finden(CommandUtil.data(ctx), IntegerArgumentType.getInteger(ctx, "nr"));
+                                    String m = e == null ? "§cDiese Abstimmung gibt es nicht." : AbstimmungService.stimmen(p.server, p.getUUID(), e,
+                                            StringArgumentType.getString(ctx, "option"), null);
+                                    ctx.getSource().sendSystemMessage(Msg.text(m));
+                                    return m.startsWith("§c") ? 0 : 1;
+                                }))));
     }
 
     private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestOptions(
@@ -134,8 +149,9 @@ public final class ElectionCommand {
         d.elections.add(e);
         d.setDirty();
         Msg.broadcast(ctx.getSource().getServer(), "In " + n.name + " beginnt eine " + e.titel + ": " + String.join(", ", kandidaten)
-                + ". Ende " + TimeUtil.fmt(e.ende) + ". Buerger stimmen mit /wahl stimme <Name>.");
+                + ". Ende " + TimeUtil.fmt(e.ende) + ". Abstimmen im /stimmzettel oder mit /wahl stimme <Name>.");
         DiscordWebhook.news(":ballot_box: **" + n.name + "**: " + e.titel + " gestartet. Kandidaten: " + String.join(", ", kandidaten) + ". Ende " + TimeUtil.fmt(e.ende) + ".");
+        AbstimmungService.gestartet(ctx.getSource().getServer(), e);
         return 1;
     }
 
@@ -149,21 +165,9 @@ public final class ElectionCommand {
             Msg.err(ctx.getSource(), "In " + n.name + " laeuft gerade keine Wahl.");
             return 0;
         }
-        if ("PARLAMENT".equals(n.wahlmodus) && !n.isBeamter(p.getUUID())) {
-            Msg.err(ctx.getSource(), n.name + " waehlt ueber das Parlament. Nur Beamte und der Staatschef stimmen ab.");
-            return 0;
-        }
-        String wahl = StringArgumentType.getString(ctx, "kandidat").trim();
-        String option = e.optionen.stream().filter(o -> o.equalsIgnoreCase(wahl)).findFirst().orElse(null);
-        if (option == null) {
-            Msg.err(ctx.getSource(), "Keine Option \"" + wahl + "\". Zur Wahl stehen: " + String.join(", ", e.optionen));
-            return 0;
-        }
-        boolean changed = e.stimmen.containsKey(p.getUUID().toString());
-        e.stimmen.put(p.getUUID().toString(), option);
-        d.setDirty();
-        Msg.ok(ctx.getSource(), (changed ? "Stimme geaendert: " : "Stimme abgegeben: ") + option);
-        return 1;
+        String m = AbstimmungService.stimmen(p.server, p.getUUID(), e, StringArgumentType.getString(ctx, "kandidat"), null);
+        ctx.getSource().sendSystemMessage(Msg.text(m));
+        return m.startsWith("§c") ? 0 : 1;
     }
 
     private static int abstimmungStarten(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -190,6 +194,7 @@ public final class ElectionCommand {
         Msg.broadcast(ctx.getSource().getServer(), "Parlament: Abstimmung ueber \"" + e.titel + "\" (eingebracht von "
                 + (n == null ? p.getGameProfile().getName() : n.name) + "). Ende " + TimeUtil.fmt(e.ende) + ". Jede Nation stimmt mit /abstimmung ja|nein|enthaltung.");
         DiscordWebhook.news(":classical_building: **Parlament**: Abstimmung ueber \"" + e.titel + "\" bis " + TimeUtil.fmt(e.ende) + ".");
+        AbstimmungService.gestartet(ctx.getSource().getServer(), e);
         return 1;
     }
 
@@ -204,10 +209,9 @@ public final class ElectionCommand {
             Msg.err(ctx.getSource(), "Im Parlament laeuft gerade keine Abstimmung.");
             return 0;
         }
-        e.stimmen.put(n.key(), option);
-        d.setDirty();
-        Msg.broadcast(ctx.getSource().getServer(), n.name + " stimmt im Parlament mit " + option + ".");
-        return 1;
+        String m = AbstimmungService.stimmen(p.server, p.getUUID(), e, option, null);
+        ctx.getSource().sendSystemMessage(Msg.text(m));
+        return m.startsWith("§c") ? 0 : 1;
     }
 
     private static int status(CommandContext<CommandSourceStack> ctx, boolean parlament) throws CommandSyntaxException {
@@ -223,7 +227,7 @@ public final class ElectionCommand {
         }
         if (e == null) {
             Msg.info(ctx.getSource(), "Keine laufende " + (parlament ? "Abstimmung." : "Wahl."));
-            List<Election> past = d.elections.stream().filter(x -> x.beendet && x.parlament == parlament).toList();
+            List<Election> past = d.elections.stream().filter(x -> x.beendet && x.fall == 0 && x.parlament == parlament).toList();
             if (!past.isEmpty()) {
                 Election last = past.get(past.size() - 1);
                 Msg.line(ctx.getSource(), " §7Zuletzt: " + last.titel + " -> " + last.ergebnis);
@@ -259,6 +263,7 @@ public final class ElectionCommand {
             ab.beendet = true;
             ab.ergebnis = "abgebrochen durch " + sp2.getGameProfile().getName();
             dd.setDirty();
+            AbstimmungService.beendet(ctx.getSource().getServer(), ab);
             Msg.broadcast(ctx.getSource().getServer(), "Abstimmung \"" + ab.titel + "\" in " + eigen.name + " wurde von " + sp2.getGameProfile().getName() + " abgebrochen.");
             return 1;
         }
@@ -287,6 +292,7 @@ public final class ElectionCommand {
         e.beendet = true;
         e.ergebnis = "abgebrochen durch die Spielleitung";
         d.setDirty();
+        AbstimmungService.beendet(ctx.getSource().getServer(), e);
         Msg.broadcast(ctx.getSource().getServer(), (parlament ? "Abstimmung" : "Wahl") + " \"" + e.titel + "\" wurde abgebrochen.");
         return 1;
     }

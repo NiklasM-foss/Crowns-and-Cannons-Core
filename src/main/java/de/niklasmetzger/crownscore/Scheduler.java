@@ -42,6 +42,7 @@ public class Scheduler {
             sicher("Besetzungen", () -> de.niklasmetzger.crownscore.world.EroberungService.everySecond(server));
             sicher("Kartenflaggen", () -> de.niklasmetzger.crownscore.flag.MapFlagService.everySecond(server));
             sicher("Antraege", () -> de.niklasmetzger.crownscore.handel.AntragService.everySecond(server));
+            sicher("Haft", () -> de.niklasmetzger.crownscore.gericht.GerichtFaelle.everySecond(server));
         }
         if (tick % 1200 == 0) {
             sicher("Aktivitaet", () -> ActivityService.everyMinute(server));
@@ -51,6 +52,8 @@ public class Scheduler {
             sicher("Villager-Nachfrage", () -> de.niklasmetzger.crownscore.handel.VillagerHandel.everyMinute(server));
             sicher("Rechte-Ablauf", de.niklasmetzger.crownscore.perms.PermissionManager::everyMinute);
             sicher("Discord-Bot", () -> de.niklasmetzger.crownscore.discord.DiscordBot.everyMinute(server));
+            sicher("Boersen-Fristen", () -> de.niklasmetzger.crownscore.boerse.BoerseService.everyMinute(server));
+            sicher("Zeitung", () -> de.niklasmetzger.crownscore.zeitung.ZeitungService.everyMinute(server));
         }
     }
 }

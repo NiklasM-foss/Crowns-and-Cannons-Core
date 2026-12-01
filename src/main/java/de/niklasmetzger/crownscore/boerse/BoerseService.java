@@ -113,7 +113,7 @@ public final class BoerseService {
         List<BoerseNetz.Eintrag> auftraege = new ArrayList<>();
         for (Auftrag a : d.auftraege.values()) {
             auftraege.add(new BoerseNetz.Eintrag(a.id, a.typ == Auftrag.Typ.GESUCH, a.name, a.ware, a.menge, List.copyOf(a.preise),
-                    a.lose, a.loseGesamt, eigen(p, a)));
+                    a.lose, a.loseGesamt, eigen(p, a), a.frist > 0 ? Math.max(1, a.frist - TimeUtil.now()) : 0));
         }
         List<BoerseNetz.Posten> fach = new ArrayList<>();
         for (BoerseData.Posten x : d.abholfach.getOrDefault(konto, List.of())) fach.add(new BoerseNetz.Posten(x.proto, x.anzahl));
@@ -150,6 +150,10 @@ public final class BoerseService {
                 case BoerseNetz.Aktion.ZURUECKZIEHEN -> zurueckziehen(p, a.id());
                 case BoerseNetz.Aktion.ABHOLEN_LAGER -> abholen(p, true);
                 case BoerseNetz.Aktion.ABHOLEN_INVENTAR -> abholen(p, false);
+                case BoerseNetz.Aktion.PREISE -> {
+                    if (CcNetwork.present(p)) CcNetwork.send(p, preise(p.server));
+                    yield "";
+                }
                 default -> "";
             };
         } catch (Exception e) {
@@ -176,6 +180,7 @@ public final class BoerseService {
             preise.add(new BoerseNetz.Preis(g, item ? pr.item().copyWithCount(1) : ItemStack.EMPTY, item ? pr.menge() : 0));
         }
         if (preise.isEmpty()) return "§cLege fest, was du dafür willst oder bietest (Geld und/oder ein Gegenstand).";
+        if (x.fristStunden() < 0 || x.fristStunden() > 60 * 24) return "§cDie Frist darf höchstens 60 Tage sein.";
         if (preise.size() > 3) return "§cHöchstens drei Preise zur Wahl.";
         if (x.gesuch() && preise.size() > 1) return "§cBei einem Gesuch geht nur eine Gegenleistung (sie wird vorher hinterlegt).";
         long eigene = d.auftraege.values().stream().filter(a -> a.ersteller != null && a.ersteller.equals(p.getUUID())).count();
@@ -218,6 +223,7 @@ public final class BoerseService {
         a.lose = a.loseGesamt = lose;
         a.erstellt = TimeUtil.now();
         a.anschluss = be == null ? "" : be.adresse();
+        a.frist = x.fristStunden() > 0 ? a.erstellt + x.fristStunden() * 3_600_000L : 0;
         d.auftraege.put(a.id, a);
         d.setDirty();
         CrownsCore.LOGGER.info("Warenbörse: {} erstellt #{} {}", p.getGameProfile().getName(), a.id, beschreibung(a));
@@ -277,6 +283,9 @@ public final class BoerseService {
             zahlen(p.server, verkaeufer, summe - gebuehr);
             if (gebuehr > 0) TreasuryService.credit(CrownsData.get(p.server), nation, gebuehr);
         }
+        if (pr.geld() > 0 && !pr.mitItem() && a.menge > 0) {
+            d.handel(new BoerseData.Handel(a.ware, pr.geld() / a.menge, (long) a.menge * n, TimeUtil.now(), kontoName(p.server, kaeufer), kontoName(p.server, verkaeufer)));
+        }
         a.lose -= n;
         if (a.lose <= 0) d.auftraege.remove(a.id);
         d.setDirty();
@@ -297,6 +306,78 @@ public final class BoerseService {
         d.setDirty();
         if (!eigen(p, a)) benachrichtigen(p.server, a, "§eDein Auftrag #" + a.id + " wurde von einem Admin zurückgezogen.");
         return "§aAuftrag #" + a.id + " zurückgezogen, die Treuhand geht zurück.";
+    }
+
+    /** Jede Minute: Auftraege mit abgelaufener Frist schliessen, die Treuhand geht zurueck. */
+    public static void everyMinute(MinecraftServer server) {
+        BoerseData d = BoerseData.get(server);
+        long jetzt = TimeUtil.now();
+        List<Auftrag> abgelaufen = new ArrayList<>();
+        for (Auftrag a : d.auftraege.values()) if (a.frist > 0 && a.frist <= jetzt) abgelaufen.add(a);
+        for (Auftrag a : abgelaufen) {
+            rueckgabe(server, a);
+            d.auftraege.remove(a.id);
+            d.setDirty();
+            boolean teil = a.lose < a.loseGesamt;
+            benachrichtigen(server, a, "§eDie Frist deines Auftrags #" + a.id + " (" + a.menge + "x " + name(a.ware) + ") ist abgelaufen. "
+                    + (teil ? (a.loseGesamt - a.lose) + " von " + a.loseGesamt + " Losen wurden erledigt, der Rest" : "Nichts wurde erledigt, alles")
+                    + " geht zurück.");
+        }
+    }
+
+    /** Preisverlauf aller Gegenstaende, die gegen Geld gehandelt wurden (meistgehandelte zuerst, hoechstens 300). */
+    public static BoerseNetz.Preise preise(MinecraftServer server) {
+        BoerseData d = BoerseData.get(server);
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        long heute = java.time.LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli();
+        long tag = 24L * 3600 * 1000, jetzt = TimeUtil.now();
+        Map<String, List<BoerseData.Handel>> gruppen = new java.util.LinkedHashMap<>();
+        Map<String, ItemStack> proto = new HashMap<>();
+        for (BoerseData.Handel h : d.handel) {
+            String k = schluessel(h.proto);
+            gruppen.computeIfAbsent(k, x -> new ArrayList<>()).add(h);
+            proto.put(k, h.proto);
+        }
+        List<BoerseNetz.PreisInfo> out = new ArrayList<>();
+        for (Map.Entry<String, List<BoerseData.Handel>> e : gruppen.entrySet()) {
+            List<BoerseData.Handel> l = e.getValue();
+            double[] summe = new double[30];
+            long[] stueck = new long[30];
+            long m7 = 0, m30 = 0;
+            double geld7 = 0, min = Double.MAX_VALUE, max = 0;
+            for (BoerseData.Handel h : l) {
+                int idx = 29 - (int) Math.floorDiv(heute - h.zeit + tag - 1, tag);
+                if (h.zeit >= heute) idx = 29;
+                if (idx >= 0 && idx < 30) {
+                    summe[idx] += h.stueckpreis * h.menge;
+                    stueck[idx] += h.menge;
+                    m30 += h.menge;
+                    min = Math.min(min, h.stueckpreis);
+                    max = Math.max(max, h.stueckpreis);
+                }
+                if (h.zeit >= jetzt - 7 * tag) {
+                    m7 += h.menge;
+                    geld7 += h.stueckpreis * h.menge;
+                }
+            }
+            double[] tage = new double[30];
+            for (int i = 0; i < 30; i++) tage[i] = stueck[i] > 0 ? summe[i] / stueck[i] : Double.NaN;
+            BoerseData.Handel letzter = l.get(l.size() - 1);
+            out.add(new BoerseNetz.PreisInfo(proto.get(e.getKey()), letzter.stueckpreis, m7 > 0 ? geld7 / m7 : Double.NaN, m7, m30, l.size(), tage,
+                    min == Double.MAX_VALUE ? Double.NaN : min, m30 > 0 ? max : Double.NaN));
+        }
+        out.sort((x, y) -> Long.compare(y.menge30() * 1000L + y.abschluesse(), x.menge30() * 1000L + x.abschluesse()));
+        return new BoerseNetz.Preise(out.size() > 300 ? out.subList(0, 300) : out);
+    }
+
+    /** Gleiche Gegenstaende zusammenfassen: Item und Daten ohne Reparaturkosten. */
+    static String schluessel(ItemStack s) {
+        ItemStack c = s.copyWithCount(1);
+        if (c.getTag() != null) {
+            c.getTag().remove("RepairCost");
+            if (c.getTag().isEmpty()) c.setTag(null);
+        }
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(c.getItem()) + (c.getTag() == null ? "" : c.getTag().toString());
     }
 
     /** Treuhand eines Auftrags an den Ersteller zurueck. */
@@ -487,7 +568,8 @@ public final class BoerseService {
         }
         String gegen = String.join(" oder ", opt);
         return (a.typ == Auftrag.Typ.ANGEBOT ? "bietet " : "sucht ") + a.menge + "x " + name(a.ware)
-                + (a.typ == Auftrag.Typ.ANGEBOT ? " für " : ", zahlt ") + gegen + (a.loseGesamt > 1 ? " (" + a.loseGesamt + " Lose)" : "");
+                + (a.typ == Auftrag.Typ.ANGEBOT ? " für " : ", zahlt ") + gegen + (a.loseGesamt > 1 ? " (" + a.loseGesamt + " Lose)" : "")
+                + (a.frist > 0 ? ", bis " + TimeUtil.fmt(a.frist) : "");
     }
 
     /** Wie {@link #beschreibung}, aber mit uebersetzbaren Gegenstandsnamen fuer den Chat. */
@@ -506,6 +588,7 @@ public final class BoerseService {
             }
         }
         if (a.loseGesamt > 1) c.append(Component.literal("§7 (" + a.loseGesamt + " Lose)"));
+        if (a.frist > 0) c.append(Component.literal("§7, bis " + TimeUtil.fmt(a.frist)));
         return c;
     }
 

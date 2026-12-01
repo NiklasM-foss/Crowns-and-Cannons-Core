@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.13.0
+
+- **Tageszeitung:** Jeden Morgen eine Ausgabe aus allem, was auf dem Server passiert ist, auch was nirgends gemeldet wurde (Statistiken, Nationen, Staatskassen, Börse, Aufenthaltsorte). Geschrieben von einem Sprachmodell bei NVIDIA NIM, ohne Schlüssel schlicht aus den Fakten. Jeder bekommt sie als Gegenstand ins Postfach, sie erscheint auch im Discord. Fotos kommen automatisch von den Clients (abschaltbar) und von der neuen **Reporter-Kamera**.
+- **Postfach:** Nachrichten können einen Gegenstand enthalten, Klick legt ihn ins Inventar.
+- **Klagen und Urteile:** `/gericht klage`, Fälle am Richterpult verhandeln oder abweisen, Urteile mit Folgen: Geldstrafe an den Kläger oder den Staat, Haft im Gefängnis, befristeter Bann, Freispruch.
+- **Geschworene:** freiwillig melden oder vom Richter ernannt, ausgelost aus der Liste, Abstimmung Schuldig oder Nicht schuldig.
+- **Stimmzettel:** alle Wahlen, Parlaments- und Geschworenenabstimmungen in einer Oberfläche (`/stimmzettel`), jede Abstimmung läuft zusätzlich als Discord-Umfrage. Es zählen nur verknüpfte, stimmberechtigte Konten.
+- **Börse:** Fristen für Aufträge (Gesuch mit Frist = Lieferauftrag), Reiter **Preise** mit Preisverlauf der letzten 30 Tage.
+- Neue Config-Abschnitte `[zeitung]` und `[gericht]`, `[discordbot] kanalAbstimmungen` und `umfragen`, Schlüssel `nimSchluessel` in `crownscore-geheim.toml`, Client-Config `crownscore-client.toml`.
+- **Wichtig für das Update:** neue Items und ein neues Netzwerkprotokoll, Clients brauchen 1.13.0.
+
 ## 1.12.0
 
 - **Gericht:** Verhandlungen im Spiel mit dem Bühnenkanal des Gerichts im Discord. Der Richter bestimmt im Spiel, wer spricht, der Bot holt diese Leute im Discord auf die Bühne und wieder zurück ins Publikum. IGN und Discord-Name kommen aus `/discord verknuepfen`.

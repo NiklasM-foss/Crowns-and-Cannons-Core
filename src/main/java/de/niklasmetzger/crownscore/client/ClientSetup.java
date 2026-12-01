@@ -82,6 +82,7 @@ public final class ClientSetup {
             ClientCapes.clear();
             ClientMapFlags.clear();
             ClientNavi.clear();
+            ClientZeitung.leeren();
         }
 
         /** Antworten auf Befehle aus dem Menue auch im Menue zeigen. */

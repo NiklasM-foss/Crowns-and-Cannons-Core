@@ -34,6 +34,11 @@ public final class Postfach {
     private Postfach() {}
 
     public static void an(MinecraftServer server, UUID spieler, String titel, String text, String befehl) {
+        an(server, spieler, titel, text, befehl, net.minecraft.world.item.ItemStack.EMPTY);
+    }
+
+    /** Nachricht mit beigelegtem Gegenstand (Klick im Postfach legt ihn ins Inventar). */
+    public static void an(MinecraftServer server, UUID spieler, String titel, String text, String befehl, net.minecraft.world.item.ItemStack anhang) {
         if (spieler == null) return;
         CrownsData d = CrownsData.get(server);
         Nachricht n = new Nachricht();
@@ -43,6 +48,7 @@ public final class Postfach {
         n.text = text;
         n.zeit = TimeUtil.now();
         n.befehl = befehl == null ? "" : befehl;
+        n.anhang = anhang == null ? net.minecraft.world.item.ItemStack.EMPTY : anhang.copy();
         d.nachrichten.add(n);
         List<Nachricht> eigene = von(d, spieler);
         if (eigene.size() > MAX) d.nachrichten.removeAll(eigene.subList(MAX, eigene.size()));

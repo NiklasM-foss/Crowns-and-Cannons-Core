@@ -137,7 +137,19 @@ public class SelfTest {
         }).then(Commands.literal("oeffnen").executes(ctx -> {
             gerichtDemo(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException(), true);
             return 1;
-        }))).then(Commands.literal("boersedemo").executes(ctx -> {
+        }))).then(Commands.literal("klage").executes(ctx -> {
+            klage(ctx.getSource().getServer());
+            return 1;
+        })).then(Commands.literal("stimmen").executes(ctx -> {
+            stimmen(ctx.getSource().getServer());
+            return 1;
+        })).then(Commands.literal("zeitung").executes(ctx -> {
+            zeitung(ctx.getSource().getServer());
+            return 1;
+        })).then(Commands.literal("lieferung").executes(ctx -> {
+            lieferung(ctx.getSource().getServer());
+            return 1;
+        })).then(Commands.literal("boersedemo").executes(ctx -> {
             boerseDemo(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException(), false);
             return 1;
         }).then(Commands.literal("oeffnen").executes(ctx -> {
@@ -2344,6 +2356,470 @@ public class SelfTest {
             ModeService.forget(B_ID);
             for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) lvl.setChunkForced((base.getX() >> 4) + cx, (base.getZ() >> 4) + cz, false);
             check("Aufraeumen", true, "");
+        });
+    }
+
+    // ================================================================ 1.13.0: Klagen, Abstimmungen, Zeitung, Lieferauftraege
+
+    private static final UUID C_ID = UUID.fromString("00000000-0000-0000-0000-00000000c003");
+    private static final UUID D_ID = UUID.fromString("00000000-0000-0000-0000-00000000d004");
+
+    private FakePlayer fake(UUID id, String name) {
+        return FakePlayerFactory.get(lvl, new GameProfile(id, name));
+    }
+
+    /** Klage, Geschworene (Pool, Auslosen, Abstimmung inkl. Discord-Umfrage), Urteile, Gefaengnis, Speichern. */
+    private void klage(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Klage");
+        if (a == null) a = fake(A_ID, "TestAlpha");
+        if (b == null) b = fake(B_ID, "TestBeta");
+        final FakePlayer c = fake(C_ID, "TestGamma"), dd = fake(D_ID, "TestDelta");
+        final var G = de.niklasmetzger.crownscore.gericht.GerichtService.class;
+        final int[] fall = {0}, wahl = {0};
+        final String dDelta = "666666666666666666";
+        step("Klage einreichen", () -> {
+            de.niklasmetzger.crownscore.gericht.GerichtService.zuruecksetzen();
+            de.niklasmetzger.crownscore.gericht.GerichtService.buehne = new de.niklasmetzger.crownscore.gericht.GerichtService.Buehne() {
+                public boolean bereit() { return false; }
+                public void starten(String t) {}
+                public void beenden() {}
+                public void sprecher(String id, boolean darf) {}
+                public void melden(String t) {}
+            };
+            var gd = de.niklasmetzger.crownscore.gericht.GerichtData.get(server);
+            gd.richter.add(A_ID);
+            gd.pool.remove(D_ID);
+            String selbst = de.niklasmetzger.crownscore.gericht.GerichtFaelle.klage(c, c.getGameProfile(), "gegen mich selbst");
+            check("Klage: nicht gegen sich selbst", selbst.startsWith("§c"), selbst);
+            String kurz = de.niklasmetzger.crownscore.gericht.GerichtFaelle.klage(c, b.getGameProfile(), "x");
+            check("Klage: Grund noetig", kurz.startsWith("§c"), kurz);
+            String m = de.niklasmetzger.crownscore.gericht.GerichtFaelle.klage(c, b.getGameProfile(), "Hat meine Truhe am Hafen ausgeraeumt");
+            fall[0] = gd.naechsterFall - 1;
+            var f = gd.fall(fall[0]);
+            check("Klage: eingereicht", m.startsWith("§a") && f != null && f.status == de.niklasmetzger.crownscore.gericht.GerichtData.Status.OFFEN
+                    && f.klaeger.equals(C_ID) && f.beklagter.equals(B_ID), m);
+            CrownsData d = CrownsData.get(server);
+            check("Klage: Beklagter bekommt Post", de.niklasmetzger.crownscore.handel.Postfach.von(d, B_ID).stream().anyMatch(n -> n.titel.contains("Fall " + fall[0])), "");
+            check("Klage: in der Liste", de.niklasmetzger.crownscore.gericht.GerichtFaelle.liste(server, false).stream().anyMatch(s -> s.contains("Fall " + fall[0])), "");
+        });
+        step("Verhandeln", () -> {
+            String nicht = de.niklasmetzger.crownscore.gericht.GerichtFaelle.verhandeln(c, fall[0]);
+            check("Klage: nur Richter verhandeln", nicht.startsWith("§c"), nicht);
+            String m = de.niklasmetzger.crownscore.gericht.GerichtFaelle.verhandeln(a, fall[0]);
+            var f = de.niklasmetzger.crownscore.gericht.GerichtData.get(server).fall(fall[0]);
+            check("Klage: Verhandlung eroeffnet", m.startsWith("§a") && de.niklasmetzger.crownscore.gericht.GerichtService.offen()
+                    && f.status == de.niklasmetzger.crownscore.gericht.GerichtData.Status.VERHANDLUNG, m);
+            var st = de.niklasmetzger.crownscore.gericht.GerichtNetz.Stand.read(puffer(buf -> {
+                try {
+                    var meth = G.getDeclaredMethod("stand", net.minecraft.server.level.ServerPlayer.class, boolean.class, String.class);
+                    meth.setAccessible(true);
+                    ((de.niklasmetzger.crownscore.gericht.GerichtNetz.Stand) meth.invoke(null, a, false, "")).write(buf);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }));
+            check("Klage: Pult kennt den Fall", st.fall() == fall[0] && st.faelle().stream().anyMatch(x -> x.id() == fall[0]), "fall " + st.fall());
+        });
+        step("Geschworene", () -> {
+            String an = de.niklasmetzger.crownscore.gericht.GerichtFaelle.anmelden(dd, true);
+            check("Geschworene: anmelden", an.startsWith("§a") && de.niklasmetzger.crownscore.gericht.GerichtData.get(server).pool.contains(D_ID), an);
+            de.niklasmetzger.crownscore.gericht.GerichtData.get(server).pool.add(B_ID);
+            de.niklasmetzger.crownscore.gericht.GerichtData.get(server).pool.add(C_ID);
+            String los = de.niklasmetzger.crownscore.gericht.GerichtFaelle.auslosen(a, 3);
+            var f = de.niklasmetzger.crownscore.gericht.GerichtData.get(server).fall(fall[0]);
+            check("Geschworene: ausgelost ohne Klaeger und Beklagten", f.geschworene.contains(D_ID) && !f.geschworene.contains(B_ID) && !f.geschworene.contains(C_ID), los);
+            String bekl = de.niklasmetzger.crownscore.gericht.GerichtFaelle.ernennen(a, B_ID, true);
+            check("Geschworene: Beklagter nicht ernennbar", bekl.startsWith("§c"), bekl);
+            de.niklasmetzger.crownscore.gericht.GerichtData.get(server).pool.remove(B_ID);
+            de.niklasmetzger.crownscore.gericht.GerichtData.get(server).pool.remove(C_ID);
+        });
+        step("Abstimmung der Geschworenen", () -> {
+            String m = de.niklasmetzger.crownscore.gericht.GerichtFaelle.abstimmen(a, 5);
+            var f = de.niklasmetzger.crownscore.gericht.GerichtData.get(server).fall(fall[0]);
+            wahl[0] = f.wahl;
+            CrownsData d = CrownsData.get(server);
+            var e = de.niklasmetzger.crownscore.election.AbstimmungService.finden(d, wahl[0]);
+            check("Geschworene: Abstimmung laeuft", m.startsWith("§a") && e != null && e.fall == fall[0] && e.waehler.contains(D_ID.toString()), m);
+            String fremd = de.niklasmetzger.crownscore.election.AbstimmungService.stimmen(server, B_ID, e, "Schuldig", null);
+            check("Geschworene: Beklagter darf nicht abstimmen", fremd.startsWith("§c"), fremd);
+            String ja = de.niklasmetzger.crownscore.election.AbstimmungService.stimmen(server, D_ID, e, "schuldig", null);
+            check("Geschworene: Stimme im Spiel", ja.startsWith("§a") && "Schuldig".equals(e.stimmen.get(D_ID.toString())), ja);
+            d.discord.put(dDelta, D_ID);
+            e.dcNachricht = "999000";
+            de.niklasmetzger.crownscore.election.AbstimmungService.discordStimme(server, dDelta, "999000", 2, true);
+            check("Geschworene: Stimme aus der Discord-Umfrage", "Nicht schuldig".equals(e.stimmen.get(D_ID.toString())), String.valueOf(e.stimmen));
+            de.niklasmetzger.crownscore.election.AbstimmungService.discordStimme(server, "123", "999000", 1, true);
+            check("Geschworene: unverknuepftes Discord-Konto zaehlt nicht", e.stimmen.size() == 1, String.valueOf(e.stimmen));
+            de.niklasmetzger.crownscore.election.AbstimmungService.discordStimme(server, dDelta, "999000", 2, false);
+            check("Geschworene: Discord-Stimme zurueckgenommen", e.stimmen.isEmpty(), String.valueOf(e.stimmen));
+            de.niklasmetzger.crownscore.election.AbstimmungService.discordStimme(server, dDelta, "999000", 1, true);
+            e.dcNachricht = "";
+            String aus = de.niklasmetzger.crownscore.gericht.GerichtFaelle.auszaehlen(a);
+            check("Geschworene: ausgezaehlt", e.beendet && e.ergebnis.startsWith("Schuldig gewinnt") && f.geschworenenErgebnis.equals(e.ergebnis), aus);
+            d.discord.remove(dDelta);
+        });
+        step("Urteile", () -> {
+            var gd = de.niklasmetzger.crownscore.gericht.GerichtData.get(server);
+            gd.gefaengnis = "";
+            String haft0 = de.niklasmetzger.crownscore.gericht.GerichtFaelle.urteil(a, de.niklasmetzger.crownscore.gericht.GerichtFaelle.Strafe.HAFT, 5, false, "");
+            check("Urteil: Haft ohne Gefaengnis geht nicht", haft0.startsWith("§c"), haft0);
+            String g = de.niklasmetzger.crownscore.gericht.GerichtFaelle.urteil(a, de.niklasmetzger.crownscore.gericht.GerichtFaelle.Strafe.GELDSTRAFE, 150, true, "Schadenersatz");
+            check("Urteil: Geldstrafe an den Klaeger", g.startsWith("§a") && gd.forderungen.stream().anyMatch(x -> x.schuldner.equals(B_ID) && C_ID.equals(x.an) && Math.abs(x.betrag - 150) < 0.01), g);
+            String zuviel = de.niklasmetzger.crownscore.gericht.GerichtFaelle.urteil(a, de.niklasmetzger.crownscore.gericht.GerichtFaelle.Strafe.GELDSTRAFE, 1e13, true, "");
+            check("Urteil: Hoechstgrenze", zuviel.startsWith("§c"), zuviel);
+            a.setPos(lvl.getSharedSpawnPos().getX() + 0.5, lvl.getSharedSpawnPos().getY() + 1, lvl.getSharedSpawnPos().getZ() + 0.5);
+            de.niklasmetzger.crownscore.gericht.GerichtFaelle.gefaengnisSetzen(a);
+            String h = de.niklasmetzger.crownscore.gericht.GerichtFaelle.urteil(a, de.niklasmetzger.crownscore.gericht.GerichtFaelle.Strafe.HAFT, 5, false, "");
+            check("Urteil: Haft", h.startsWith("§a") && gd.haft.getOrDefault(B_ID, 0L) == 300_000L, h);
+            String bann = de.niklasmetzger.crownscore.gericht.GerichtFaelle.urteil(a, de.niklasmetzger.crownscore.gericht.GerichtFaelle.Strafe.BANN, 1, false, "Test");
+            var ban = server.getPlayerList().getBans().get(b.getGameProfile());
+            check("Urteil: befristeter Bann", bann.startsWith("§a") && ban != null && ban.getExpires() != null
+                    && ban.getExpires().getTime() > System.currentTimeMillis() + 3_000_000L, bann);
+            server.getPlayerList().getBans().remove(b.getGameProfile());
+            var f = gd.fall(fall[0]);
+            check("Urteil: Fall entschieden, alle Strafen im Urteil", f.status == de.niklasmetzger.crownscore.gericht.GerichtData.Status.ENTSCHIEDEN
+                    && f.urteil.contains("Geldstrafe") && f.urteil.contains("Haft") && f.urteil.contains("Bann"), f.urteil);
+            var gd2 = de.niklasmetzger.crownscore.gericht.GerichtData.load(gd.save(new net.minecraft.nbt.CompoundTag()));
+            var f2 = gd2.fall(fall[0]);
+            check("Urteil: alles gespeichert", f2 != null && f2.urteil.equals(f.urteil) && f2.geschworene.contains(D_ID) && gd2.haft.containsKey(B_ID)
+                    && gd2.forderungen.size() == gd.forderungen.size() && gd2.pool.contains(D_ID) && gd2.gefaengnis.equals(gd.gefaengnis), "");
+            String frei = de.niklasmetzger.crownscore.gericht.GerichtFaelle.freilassen(a, B_ID);
+            check("Urteil: freilassen", frei.startsWith("§a") && !gd.haft.containsKey(B_ID), frei);
+        });
+        step("Abweisen und Aufraeumen", () -> {
+            de.niklasmetzger.crownscore.gericht.GerichtService.schliessen(a);
+            var gd = de.niklasmetzger.crownscore.gericht.GerichtData.get(server);
+            de.niklasmetzger.crownscore.gericht.GerichtFaelle.klage(c, b.getGameProfile(), "Zweite Klage zum Abweisen");
+            int zweit = gd.naechsterFall - 1;
+            String ab = de.niklasmetzger.crownscore.gericht.GerichtFaelle.abweisen(a, zweit, "unbegruendet");
+            check("Klage: abgewiesen", ab.startsWith("§a") && gd.fall(zweit).status == de.niklasmetzger.crownscore.gericht.GerichtData.Status.ABGEWIESEN, ab);
+            gd.faelle.removeIf(x -> x.id == fall[0] || x.id == zweit);
+            gd.forderungen.removeIf(x -> x.schuldner.equals(B_ID));
+            gd.pool.remove(D_ID);
+            gd.richter.remove(A_ID);
+            gd.gefaengnis = "";
+            gd.setDirty();
+            CrownsData d = CrownsData.get(server);
+            d.elections.removeIf(x -> x.id == wahl[0]);
+            d.nachrichten.removeIf(n -> n.an != null && (n.an.equals(B_ID) || n.an.equals(C_ID) || n.an.equals(D_ID)));
+            d.setDirty();
+            de.niklasmetzger.crownscore.gericht.GerichtService.buehne = de.niklasmetzger.crownscore.discord.DiscordBot.gerichtsBuehne();
+            check("Klage: aufgeraeumt", true, "");
+        });
+    }
+
+    private static net.minecraft.network.FriendlyByteBuf puffer(java.util.function.Consumer<net.minecraft.network.FriendlyByteBuf> schreiben) {
+        net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        schreiben.accept(buf);
+        return buf;
+    }
+
+    /** Wahlen und Parlament ueber den gemeinsamen Stimmzettel, Discord-Umfrage, Netzwerk, Auszaehlung. */
+    private void stimmen(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Stimmen");
+        if (a == null) a = fake(A_ID, "TestAlpha");
+        if (b == null) b = fake(B_ID, "TestBeta");
+        final FakePlayer c = fake(C_ID, "TestGamma");
+        final Nation[] n = new Nation[1];
+        final de.niklasmetzger.crownscore.data.Election[] w = new de.niklasmetzger.crownscore.data.Election[2];
+        final String dB = "777777777777777777";
+        step("Aufbau", () -> {
+            CrownsData d = CrownsData.get(server);
+            n[0] = new Nation("Stimmland", "STL");
+            n[0].chef = A_ID;
+            n[0].mitglieder.put(A_ID, "TestAlpha");
+            n[0].mitglieder.put(B_ID, "TestBeta");
+            n[0].wahlmodus = "DIREKT";
+            d.nations.put(n[0].key(), n[0]);
+            var e = new de.niklasmetzger.crownscore.data.Election();
+            e.id = d.nextElectionId++;
+            e.nation = n[0].key();
+            e.titel = "Abstimmung";
+            e.optionen.addAll(List.of("Hafen", "Burg"));
+            e.start = de.niklasmetzger.crownscore.util.TimeUtil.now();
+            e.ende = e.start + 600_000;
+            d.elections.add(e);
+            w[0] = e;
+            var p = new de.niklasmetzger.crownscore.data.Election();
+            p.id = d.nextElectionId++;
+            p.parlament = true;
+            p.titel = "Testresolution";
+            p.optionen.addAll(List.of("Ja", "Nein", "Enthaltung"));
+            p.start = e.start;
+            p.ende = e.ende;
+            d.elections.add(p);
+            w[1] = p;
+            de.niklasmetzger.crownscore.election.AbstimmungService.gestartet(server, e);
+            de.niklasmetzger.crownscore.election.AbstimmungService.gestartet(server, p);
+            check("Stimmen: aufgebaut", true, "");
+        });
+        step("Wahl in der Nation", () -> {
+            String m = de.niklasmetzger.crownscore.election.AbstimmungService.stimmen(server, A_ID, w[0], "hafen", null);
+            check("Stimmen: Buerger stimmt (Gross/Klein egal)", m.startsWith("§a") && "Hafen".equals(w[0].stimmen.get(A_ID.toString())), m);
+            String fremd = de.niklasmetzger.crownscore.election.AbstimmungService.stimmen(server, C_ID, w[0], "Burg", null);
+            check("Stimmen: Fremder darf nicht", fremd.startsWith("§c"), fremd);
+            String falsch = de.niklasmetzger.crownscore.election.AbstimmungService.stimmen(server, B_ID, w[0], "Kirche", null);
+            check("Stimmen: unbekannte Option", falsch.startsWith("§c"), falsch);
+            n[0].wahlmodus = "PARLAMENT";
+            String parl = de.niklasmetzger.crownscore.election.AbstimmungService.stimmen(server, B_ID, w[0], "Burg", null);
+            check("Stimmen: Wahlmodus Parlament, nur Beamte", parl.startsWith("§c"), parl);
+            n[0].wahlmodus = "DIREKT";
+            CrownsData.get(server).discord.put(dB, B_ID);
+            w[0].dcNachricht = "888000";
+            de.niklasmetzger.crownscore.election.AbstimmungService.discordStimme(server, dB, "888000", 2, true);
+            check("Stimmen: Discord-Umfrage zaehlt fuer verknuepfte Buerger", "Burg".equals(w[0].stimmen.get(B_ID.toString())), String.valueOf(w[0].stimmen));
+            String imSpiel = de.niklasmetzger.crownscore.election.AbstimmungService.stimmen(server, B_ID, w[0], "Hafen", null);
+            check("Stimmen: im Spiel geaendert", imSpiel.contains("geändert") && !w[0].dcStimmen.containsKey(dB), imSpiel);
+            de.niklasmetzger.crownscore.election.AbstimmungService.discordStimme(server, dB, "888000", 2, false);
+            check("Stimmen: alte Discord-Stimme zuruecknehmen loescht die neue nicht", "Hafen".equals(w[0].stimmen.get(B_ID.toString())), String.valueOf(w[0].stimmen));
+        });
+        step("Parlament", () -> {
+            String nicht = de.niklasmetzger.crownscore.election.AbstimmungService.stimmen(server, B_ID, w[1], "Ja", null);
+            check("Stimmen: im Parlament nur Chef und Beamte", nicht.startsWith("§c"), nicht);
+            String ja = de.niklasmetzger.crownscore.election.AbstimmungService.stimmen(server, A_ID, w[1], "Ja", null);
+            check("Stimmen: Chef stimmt fuer die Nation", ja.startsWith("§a") && "Ja".equals(w[1].stimmen.get(n[0].key())), ja);
+        });
+        step("Stimmzettel und Netz", () -> {
+            try {
+                var m = de.niklasmetzger.crownscore.election.AbstimmungService.class.getDeclaredMethod("eintraege", net.minecraft.server.level.ServerPlayer.class);
+                m.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                List<de.niklasmetzger.crownscore.election.AbstimmungNetz.Eintrag> l = (List<de.niklasmetzger.crownscore.election.AbstimmungNetz.Eintrag>) m.invoke(null, a);
+                check("Stimmzettel: Wahl und Parlament sichtbar", l.stream().anyMatch(x -> x.id() == w[0].id && x.darf() && x.eigene().equals("Hafen"))
+                        && l.stream().anyMatch(x -> x.id() == w[1].id && x.eigene().equals("Ja")), l.toString());
+                var st = new de.niklasmetzger.crownscore.election.AbstimmungNetz.Stand(true, l, "ok");
+                var zurueck = de.niklasmetzger.crownscore.election.AbstimmungNetz.Stand.read(puffer(st::write));
+                check("Stimmzettel: Netzwerk hin und zurueck", zurueck.eintraege().size() == l.size() && zurueck.eintraege().get(0).optionen().equals(l.get(0).optionen()), "");
+                @SuppressWarnings("unchecked")
+                List<de.niklasmetzger.crownscore.election.AbstimmungNetz.Eintrag> lc = (List<de.niklasmetzger.crownscore.election.AbstimmungNetz.Eintrag>) m.invoke(null, c);
+                check("Stimmzettel: Fremder sieht die Nationswahl nicht", lc.stream().noneMatch(x -> x.id() == w[0].id), lc.toString());
+            } catch (Exception ex) {
+                check("Stimmzettel", false, ex.toString());
+            }
+            var e2 = de.niklasmetzger.crownscore.data.Election.fromNbt(w[0].toNbt());
+            check("Stimmen: Felder gespeichert", e2.dcNachricht.equals("888000") && e2.stimmen.equals(w[0].stimmen), "");
+        });
+        step("Auszaehlen und Aufraeumen", () -> {
+            CrownsData d = CrownsData.get(server);
+            w[0].dcNachricht = "";
+            de.niklasmetzger.crownscore.election.ElectionService.finish(server, d, w[0]);
+            check("Stimmen: Ergebnis", w[0].beendet && w[0].ergebnis.startsWith("Hafen gewinnt"), w[0].ergebnis);
+            de.niklasmetzger.crownscore.election.ElectionService.finish(server, d, w[1]);
+            check("Stimmen: Parlament ausgezaehlt", w[1].ergebnis.startsWith("Ja gewinnt"), w[1].ergebnis);
+            d.elections.remove(w[0]);
+            d.elections.remove(w[1]);
+            d.nations.remove(n[0].key());
+            d.discord.remove(dB);
+            d.setDirty();
+            check("Stimmen: aufgeraeumt", true, "");
+        });
+    }
+
+    /** Zeitung: Meldungen, Fakten aus Unterschieden, Modellantwort pruefen, Ausgabe ohne Modell, Postfach, Fotos. */
+    private void zeitung(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Zeitung");
+        if (a == null) a = fake(A_ID, "TestAlpha");
+        final int[] vorher = {0};
+        final String[] foto = {""};
+        step("Meldungen und Fakten", () -> {
+            de.niklasmetzger.crownscore.zeitung.ZeitungService.merken(null, "Die Nation Hanse erklärt Venedig den Krieg");
+            de.niklasmetzger.crownscore.zeitung.ZeitungService.merken(null, "Urteil im Fall 3: Geldstrafe");
+            de.niklasmetzger.crownscore.zeitung.ZeitungService.merken(null, "Neue Aufträge an der Börse");
+            de.niklasmetzger.crownscore.zeitung.ZeitungService.everyMinute(server);
+            var z = de.niklasmetzger.crownscore.zeitung.ZeitungData.get(server);
+            List<String> r = new java.util.ArrayList<>();
+            for (var m : z.meldungen) r.add(m.rubrik());
+            check("Zeitung: Meldungen mit Rubrik", r.contains("Krieg") && r.contains("Gericht") && r.contains("Wirtschaft"), r.toString());
+            // Neue Nation und ein Boersengeschaeft seit dem letzten Schnappschuss
+            try {
+                var sammeln = Class.forName("de.niklasmetzger.crownscore.zeitung.ZeitungFakten").getDeclaredMethod("schnappschuss", MinecraftServer.class, CrownsData.class);
+                sammeln.setAccessible(true);
+                z.schnappschuss = sammeln.invoke(null, server, CrownsData.get(server)).toString();
+            } catch (Exception ex) {
+                check("Zeitung: Schnappschuss", false, ex.toString());
+            }
+            Nation x = new Nation("Zeitungsland", "ZTL");
+            x.chef = A_ID;
+            CrownsData.get(server).nations.put(x.key(), x);
+            de.niklasmetzger.crownscore.boerse.BoerseData.get(server).handel(new de.niklasmetzger.crownscore.boerse.BoerseData.Handel(
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND), 25, 4, de.niklasmetzger.crownscore.util.TimeUtil.now(), "TestAlpha", "TestBeta"));
+            z.letzteAusgabe = de.niklasmetzger.crownscore.util.TimeUtil.now() - 1000;
+            vorher[0] = z.ausgaben.size();
+        });
+        step("Modellantwort", () -> {
+            try {
+                Class<?> nim = Class.forName("de.niklasmetzger.crownscore.zeitung.ZeitungNim");
+                var json = nim.getDeclaredMethod("json", String.class);
+                json.setAccessible(true);
+                var o = (com.google.gson.JsonObject) json.invoke(null, "<think>ueberlegen</think> Hier: ```json\n{\"schlagzeile\":\"Krieg!\",\"artikel\":[{\"rubrik\":\"Krieg\",\"titel\":\"T\",\"text\":\"Text — mit Strich\",\"foto\":\"f999\"}],\"kurz\":[\"a\"]}\n```");
+                check("Zeitung: JSON aus Modellantwort", o != null && o.get("schlagzeile").getAsString().equals("Krieg!"), String.valueOf(o));
+                Class<?> fotoKl = Class.forName("de.niklasmetzger.crownscore.zeitung.ZeitungNim$Foto");
+                var pruefen = nim.getDeclaredMethod("pruefen", com.google.gson.JsonObject.class, List.class);
+                pruefen.setAccessible(true);
+                var k = fotoKl.getDeclaredConstructors()[0];
+                k.setAccessible(true);
+                Object f1 = k.newInstance("f1", "Gericht", "", "TestAlpha", "Hafen", true);
+                var p = (com.google.gson.JsonObject) pruefen.invoke(null, o, List.of(f1));
+                var art = p.getAsJsonArray("artikel").get(0).getAsJsonObject();
+                check("Zeitung: unbekanntes Foto entfernt, Foto in die Galerie", art.get("foto").getAsString().isEmpty()
+                        && p.getAsJsonArray("galerie").size() == 1, p.toString());
+                check("Zeitung: Gedankenstriche entfernt", !art.get("text").getAsString().contains("—"), art.get("text").getAsString());
+            } catch (Exception ex) {
+                check("Zeitung: Modellantwort", false, ex.toString());
+            }
+        });
+        step("Foto einreichen", () -> {
+            try {
+                var img = new java.awt.image.BufferedImage(320, 180, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                var g = img.createGraphics();
+                g.setColor(new java.awt.Color(80, 140, 200));
+                g.fillRect(0, 0, 320, 180);
+                g.dispose();
+                var out = new java.io.ByteArrayOutputStream();
+                javax.imageio.ImageIO.write(img, "jpg", out);
+                byte[] jpg = out.toByteArray();
+                var teil = Class.forName("de.niklasmetzger.crownscore.zeitung.ZeitungFotos").getDeclaredMethod("teil", net.minecraft.server.level.ServerPlayer.class,
+                        de.niklasmetzger.crownscore.zeitung.ZeitungNetz.FotoTeil.class);
+                teil.setAccessible(true);
+                var z = de.niklasmetzger.crownscore.zeitung.ZeitungData.get(server);
+                int vor = z.fotos.size();
+                int stueck = 2, laenge = (jpg.length + 1) / 2;
+                for (int i = 0; i < stueck; i++) {
+                    byte[] d = java.util.Arrays.copyOfRange(jpg, i * laenge, Math.min(jpg.length, (i + 1) * laenge));
+                    teil.invoke(null, a, new de.niklasmetzger.crownscore.zeitung.ZeitungNetz.FotoTeil(0, i, stueck, d, i == 0 ? "Testbild" : ""));
+                }
+                check("Zeitung: Foto aus zwei Stuecken gespeichert", z.fotos.size() == vor + 1 && z.fotos.get(z.fotos.size() - 1).unterschrift().equals("Testbild"), "");
+                foto[0] = z.fotos.get(z.fotos.size() - 1).id();
+                check("Zeitung: Foto lesbar", de.niklasmetzger.crownscore.zeitung.ZeitungFotos.lesen(server, foto[0]) != null, foto[0]);
+                teil.invoke(null, a, new de.niklasmetzger.crownscore.zeitung.ZeitungNetz.FotoTeil(0, 0, 1, new byte[]{1, 2, 3}, "kaputt"));
+                check("Zeitung: kaputtes Bild verworfen", z.fotos.size() == vor + 1, "");
+                teil.invoke(null, a, new de.niklasmetzger.crownscore.zeitung.ZeitungNetz.FotoTeil(12345, 0, 1, jpg, "ohne Anfrage"));
+                check("Zeitung: Foto ohne Anfrage verworfen", z.fotos.size() == vor + 1, "");
+            } catch (Exception ex) {
+                check("Zeitung: Foto", false, ex.toString());
+            }
+            // A soll die Zeitung bekommen
+            var r = CrownsData.get(server).activity.computeIfAbsent(A_ID, k -> new de.niklasmetzger.crownscore.data.ActivityRecord());
+            r.name = "TestAlpha";
+            r.zuletztOnline = de.niklasmetzger.crownscore.util.TimeUtil.now();
+            String m = de.niklasmetzger.crownscore.zeitung.ZeitungService.erstellen(server, null);
+            check("Zeitung: Redaktion schreibt", m.startsWith("§a"), m);
+        });
+        stepUntil("Zeitung: Ausgabe erschienen", () -> de.niklasmetzger.crownscore.zeitung.ZeitungData.get(server).ausgaben.size() > vorher[0], 1200);
+        step("Ausgabe pruefen", () -> {
+            var z = de.niklasmetzger.crownscore.zeitung.ZeitungData.get(server);
+            int nr = z.ausgaben.get(z.ausgaben.size() - 1).nr();
+            try {
+                var laden = de.niklasmetzger.crownscore.zeitung.ZeitungService.class.getDeclaredMethod("laden", MinecraftServer.class, int.class);
+                laden.setAccessible(true);
+                var o = (com.google.gson.JsonObject) laden.invoke(null, server, nr);
+                String alles = o == null ? "" : o.toString();
+                LOG.info("[CCTEST] Ausgabe {}: {}", nr, alles.length() > 1500 ? alles.substring(0, 1500) : alles);
+                check("Zeitung: Ausgabe gespeichert mit Artikeln", o != null && o.getAsJsonArray("artikel").size() > 0 && o.get("nr").getAsInt() == nr, "");
+                check("Zeitung: neue Nation steht drin", alles.contains("Zeitungsland"), "");
+                check("Zeitung: Boersengeschaeft steht drin", alles.contains("Diamant") || alles.contains("Diamond"), "");
+                check("Zeitung: Foto in der Ausgabe", alles.contains(foto[0]), "");
+            } catch (Exception ex) {
+                check("Zeitung: Ausgabe", false, ex.toString());
+            }
+            var post = de.niklasmetzger.crownscore.handel.Postfach.von(CrownsData.get(server), A_ID);
+            var mitZeitung = post.stream().filter(x -> !x.anhang.isEmpty() && de.niklasmetzger.crownscore.zeitung.ZeitungItem.nr(x.anhang) == nr).findFirst();
+            check("Zeitung: liegt im Postfach als Gegenstand", mitZeitung.isPresent(), post.size() + " Nachrichten");
+            mitZeitung.ifPresent(x -> check("Zeitung: Gegenstand traegt Name und Nummer", x.anhang.getHoverName().getString().contains("Nr. " + nr), x.anhang.getHoverName().getString()));
+            check("Zeitung: Meldungen abgearbeitet, Orte geleert", z.orte.isEmpty() && z.meldungen.stream().noneMatch(m -> m.text().contains("Hanse erklärt")), z.meldungen.size() + " Meldungen");
+            var nachricht = mitZeitung.orElse(null);
+            if (nachricht != null) {
+                var n2 = de.niklasmetzger.crownscore.data.Nachricht.fromNbt(nachricht.toNbt());
+                check("Zeitung: Anhang gespeichert", !n2.anhang.isEmpty() && de.niklasmetzger.crownscore.zeitung.ZeitungItem.nr(n2.anhang) == nr, "");
+            }
+            var k = de.niklasmetzger.crownscore.boerse.BoerseRegistry.KAMERA.get();
+            check("Zeitung: Reporter-Kamera mit Rezept", server.getRecipeManager().getRecipes().stream().anyMatch(rz -> rz.getResultItem(server.registryAccess()).is(k)), "");
+        });
+        step("Aufraeumen", () -> {
+            CrownsData d = CrownsData.get(server);
+            d.nations.remove(new Nation("Zeitungsland", "ZTL").key());
+            d.nachrichten.removeIf(n -> A_ID.equals(n.an) && !n.anhang.isEmpty());
+            d.setDirty();
+            de.niklasmetzger.crownscore.zeitung.ZeitungFotos.loeschen(server, foto[0]);
+            check("Zeitung: aufgeraeumt", true, "");
+        });
+    }
+
+    /** Lieferauftraege mit Frist und Preisverlauf der Boerse. */
+    private void lieferung(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Lieferung");
+        step("Frist", () -> {
+            var bd = de.niklasmetzger.crownscore.boerse.BoerseData.get(server);
+            var x = new de.niklasmetzger.crownscore.boerse.Auftrag();
+            x.id = bd.nextId++;
+            x.typ = de.niklasmetzger.crownscore.boerse.Auftrag.Typ.GESUCH;
+            x.konto = "p:" + C_ID;
+            x.name = "TestGamma";
+            x.ersteller = C_ID;
+            x.ware = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
+            x.menge = 1;
+            x.preise.add(new de.niklasmetzger.crownscore.boerse.BoerseNetz.Preis(4, net.minecraft.world.item.ItemStack.EMPTY, 0));
+            x.lose = 500;
+            x.loseGesamt = 500;
+            x.erstellt = de.niklasmetzger.crownscore.util.TimeUtil.now();
+            x.frist = x.erstellt + 3_600_000;
+            var x2 = de.niklasmetzger.crownscore.boerse.Auftrag.fromNbt(x.toNbt());
+            check("Lieferauftrag: Frist gespeichert", x2.frist == x.frist, "");
+            bd.auftraege.put(x.id, x);
+            double vor = bd.guthaben.getOrDefault(C_ID, 0.0);
+            de.niklasmetzger.crownscore.boerse.BoerseService.everyMinute(server);
+            check("Lieferauftrag: vor der Frist offen", bd.auftraege.containsKey(x.id), "");
+            x.lose = 200;
+            x.frist = de.niklasmetzger.crownscore.util.TimeUtil.now() - 1;
+            de.niklasmetzger.crownscore.boerse.BoerseService.everyMinute(server);
+            double nach = bd.guthaben.getOrDefault(C_ID, 0.0);
+            check("Lieferauftrag: nach der Frist geschlossen", !bd.auftraege.containsKey(x.id), "");
+            check("Lieferauftrag: Rest der Treuhand zurueck (200 x 4)", Math.abs(nach - vor - 800) < 0.01, vor + " -> " + nach);
+            bd.guthaben.remove(C_ID);
+            CrownsData.get(server).nachrichten.removeIf(n -> C_ID.equals(n.an));
+        });
+        step("Preisverlauf", () -> {
+            var bd = de.niklasmetzger.crownscore.boerse.BoerseData.get(server);
+            long jetzt = de.niklasmetzger.crownscore.util.TimeUtil.now();
+            var smaragd = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD);
+            var buch = net.minecraft.world.item.EnchantedBookItem.createForEnchantment(new net.minecraft.world.item.enchantment.EnchantmentInstance(
+                    net.minecraft.world.item.enchantment.Enchantments.MENDING, 1));
+            int vor = bd.handel.size();
+            bd.handel(new de.niklasmetzger.crownscore.boerse.BoerseData.Handel(smaragd, 10, 5, jetzt - 2 * 86_400_000L, "A", "B"));
+            bd.handel(new de.niklasmetzger.crownscore.boerse.BoerseData.Handel(smaragd, 14, 5, jetzt, "A", "B"));
+            bd.handel(new de.niklasmetzger.crownscore.boerse.BoerseData.Handel(smaragd, 16, 15, jetzt, "A", "B"));
+            bd.handel(new de.niklasmetzger.crownscore.boerse.BoerseData.Handel(buch, 300, 1, jetzt, "A", "B"));
+            var p = de.niklasmetzger.crownscore.boerse.BoerseService.preise(server);
+            var sm = p.liste().stream().filter(i -> i.item().is(net.minecraft.world.item.Items.EMERALD)).findFirst().orElse(null);
+            check("Preise: Smaragd im Verlauf", sm != null, "");
+            if (sm != null) {
+                check("Preise: Tagesschnitt heute gewichtet (14x5 + 16x15) / 20 = 15.5", Math.abs(sm.tage()[29] - 15.5) < 0.01, String.valueOf(sm.tage()[29]));
+                check("Preise: vorgestern 10", Math.abs(sm.tage()[27] - 10) < 0.01 && Double.isNaN(sm.tage()[28]), sm.tage()[27] + " / " + sm.tage()[28]);
+                check("Preise: letzter Preis und Menge 30 Tage", Math.abs(sm.letzter() - 16) < 0.01 && sm.menge30() >= 25, sm.letzter() + " / " + sm.menge30());
+            }
+            check("Preise: Verzauberungsbuch eigener Eintrag", p.liste().stream().anyMatch(i -> i.item().is(net.minecraft.world.item.Items.ENCHANTED_BOOK)), "");
+            var zurueck = de.niklasmetzger.crownscore.boerse.BoerseNetz.Preise.read(puffer(p::write));
+            check("Preise: Netzwerk hin und zurueck", zurueck.liste().size() == p.liste().size(), "");
+            var bd2 = de.niklasmetzger.crownscore.boerse.BoerseData.load(bd.save(new net.minecraft.nbt.CompoundTag()));
+            check("Preise: Geschaefte gespeichert", bd2.handel.size() == bd.handel.size(), "");
+            while (bd.handel.size() > vor) bd.handel.remove(bd.handel.size() - 1);
+            bd.setDirty();
         });
     }
 }

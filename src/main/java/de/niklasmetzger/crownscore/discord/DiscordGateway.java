@@ -22,7 +22,8 @@ import java.util.function.BiConsumer;
  */
 final class DiscordGateway {
     private static final String URL = "wss://gateway.discord.gg/?v=10&encoding=json";
-    static final int GUILDS = 1, GUILD_VOICE_STATES = 1 << 7, GUILD_MESSAGES = 1 << 9, MESSAGE_CONTENT = 1 << 15;
+    static final int GUILDS = 1, GUILD_VOICE_STATES = 1 << 7, GUILD_MESSAGES = 1 << 9, MESSAGE_CONTENT = 1 << 15,
+            GUILD_MESSAGE_POLLS = 1 << 24;
 
     private final String token;
     private int intents;

@@ -277,6 +277,80 @@ Sprachstatus fordert der Bot selbst an, sobald der Kanal gesetzt ist (nach `/dis
 oder Serverneustart). Rezepte: Richterpult aus Lesepult, Goldbarren, Schwarzeichenstufen und
 -brettern, Rednerpult aus Lesepult und einer Schwarzeichenstufe.
 
+### Klagen, Geschworene und Urteile
+
+- **Klage:** `/gericht klage <Spieler> <Grund>`. Richter bekommen eine Meldung und Post, der
+  Beklagte auch. Offene Fälle stehen am Richterpult im Reiter **Fälle** und unter
+  `/gericht faelle`.
+- **Verhandeln:** Am Pult (Reiter Fälle) oder mit `/gericht verhandeln <Nr>`. Das eröffnet die
+  Verhandlung mit dem Fall als Titel. In eigener Sache darf niemand richten. Wird ohne Urteil
+  geschlossen, ist der Fall wieder offen (vertagt). `/gericht abweisen <Nr> [Grund]` weist ab.
+- **Geschworene:** Freiwillige melden sich mit `/gericht geschworene anmelden`. Der Richter lost
+  aus dieser Liste aus (wer online ist zuerst, Kläger und Beklagter nie) oder ernennt sie selbst.
+  Ausgeloste bekommen Bescheid und Post.
+- **Abstimmung der Geschworenen:** „Schuldig“ oder „Nicht schuldig“, im Stimmzettel im Spiel und
+  als Umfrage im Discord, nur Stimmen der Geschworenen zählen. Der Zwischenstand bleibt geheim,
+  der Richter kann vorzeitig auszählen.
+- **Urteil** (Reiter Urteil oder `/gericht urteil ...`), auch mehrere Strafen nacheinander:
+  - **Freispruch**
+  - **Geldstrafe** an den Kläger oder an den Staat (verfällt). Fehlt Geld, wird der Rest beim
+    nächsten Login eingezogen, Kläger, die offline sind, bekommen ihr Geld beim Login.
+  - **Haft** im Gefängnis (Admin setzt es mit `/gericht gefaengnis setzen`). Gezählt wird nur die
+    Zeit, die der Häftling online ist. Wer sich mehr als 6 Blöcke entfernt, wird zurückgeholt.
+    `/gericht freilassen <Spieler>` beendet die Haft vorzeitig.
+  - **Bann** für einige Stunden.
+- Urteile gehen an alle im Spiel, in den Gerichtskanal, auf die Bühne und an Kläger und
+  Beklagten. Grenzen in `[gericht]`: `geschworene`, `strafeMax`, `haftMaxMinuten`, `bannMaxStunden`.
+
+## Wahlen und Abstimmungen (`/stimmzettel`)
+
+Alle Wahlen in einer Nation, Abstimmungen im Parlament und die Abstimmungen der Geschworenen
+laufen über denselben **Stimmzettel**: `/stimmzettel` (oder Knopf im Chat, Crowns-Menü) zeigt
+alles, wo man abstimmen darf, mit Knopf je Option, eigener Stimme und Restzeit. Zu jeder neuen
+Abstimmung bekommen alle Stimmberechtigten eine Chatzeile mit Knöpfen.
+
+Jede Abstimmung läuft gleichzeitig als **Umfrage im Discord** (Kanal `[discordbot]
+kanalAbstimmungen`, leer = News). Gezählt werden nur Stimmen von verknüpften Konten, die auch
+im Spiel abstimmen dürften; wer nicht zählt, bekommt einmal eine DM mit dem Grund. Die
+Discord-Umfrage zeigt deshalb alle Klicks, das amtliche Ergebnis kommt vom Server. Ändert jemand
+seine Stimme im Spiel, gilt die neue. Am Ende schließt der Bot die Umfrage. Abschalten mit
+`[discordbot] umfragen = false`.
+
+## Tageszeitung (`/zeitung`)
+
+Jeden Morgen (`[zeitung] uhrzeit`, Standard 07:00) erscheint eine Ausgabe des „Crowns Kurier“
+(`name`). Sie enthält alles seit der letzten Ausgabe:
+
+- jede Meldung im Chat und im Discord (Kriege, Urteile, Wahlen, Börse, Städte usw.), Tode und
+  Fortschritte der Spieler,
+- was nirgends gemeldet wurde: Der Server merkt sich bei jeder Ausgabe einen Stand
+  (Statistiken jedes Spielers, Mitglieder, Staatschefs, Staatskassen, Städte und Länder jeder
+  Nation) und schreibt die Unterschiede hinein, also Tagesbeste beim Abbauen, Herstellen, Jagen,
+  Reisen, neue Spieler, neue Bürger, gewachsene Kassen,
+- Börsengeschäfte (Umsatz, größtes Geschäft, meistgehandelt) und wo am meisten los war.
+
+Geschrieben wird von einem Sprachmodell bei **NVIDIA NIM** (Schlüssel `nimSchluessel` in
+`config/crownscore-geheim.toml`, Modell `[zeitung] modell`). Es bekommt nur diese Fakten und soll
+nichts erfinden. Ohne Schlüssel oder wenn das Modell nicht antwortet, entsteht eine schlichte
+Ausgabe direkt aus den Fakten.
+
+**Fotos:** Der Server kann nichts rendern, deshalb kommen die Bilder von den Clients. Bei
+Ereignissen (Verhandlung, Urteil, Stadtgründung, Kriegserklärung) und etwa alle 90
+Spielerminuten unterwegs fragt der Server bei einem Spieler ein Foto an; dessen Client
+fotografiert das Spielbild ohne Bedienelemente (nie den Desktop) und meldet das im Chat. Jeder
+kann das in `config/crownscore-client.toml` (`autoFotos`) abschalten. Mit der **Reporter-Kamera**
+(Rezept: Redstone, Glasscheibe, Eisen) macht man bewusst Pressefotos mit Bildunterschrift, sie
+haben Vorrang in der Zeitung. Admins sehen und löschen Fotos mit `/zeitung fotos`.
+
+Jeder, der in den letzten `empfaengerTage` Tagen online war, bekommt die Ausgabe als Gegenstand
+ins **Postfach** (Klick legt sie ins Inventar, Rechtsklick liest sie). `/zeitung` liest die
+neueste, `/zeitung archiv` listet ältere, `/zeitung exemplar` legt ein Exemplar ins Inventar,
+`/zeitung erstellen` (Admin) schreibt sofort eine Ausgabe. Im Discord erscheint die Ausgabe mit
+Fotos im Kanal `[zeitung] kanal` (leer = News).
+
+![Zeitung](docs/bilder/zeitung_titel.png)
+![Reporter-Kamera](docs/bilder/zeitung_kamera.png)
+
 ## Crowns-Menü (Taste K, `/cccore menue`)
 
 Alle Befehle gibt es auch als Oberfläche. Die Taste **K** (in den Steuerungs-Einstellungen
@@ -337,6 +411,13 @@ Ponder-Szene (W über dem Block halten).
   übernehmen kann.
 - **Geld:** Spieler über Money for Everyone, Nationsanschlüsse über die Staatskasse
   (Staatschef und Beamte). Erlöse für Spieler, die offline sind, gibt es beim Login.
+- **Lieferaufträge und Fristen:** Jeder Auftrag kann eine Frist in Tagen bekommen. Ein Gesuch
+  mit Frist ist ein Lieferauftrag, zum Beispiel 500 Lose zu je 1 Eisen für je 4 Geld, bis Freitag:
+  jeder kann beliebig viele Lose liefern, bezahlt wird sofort aus der Treuhand. Nach der Frist
+  schließt der Auftrag und der Rest geht zurück.
+- **Preisverlauf:** Reiter **Preise** zeigt für jeden gegen Geld gehandelten Gegenstand den
+  Tagesschnitt der letzten 30 Tage als Kurve, den letzten Preis, den Schnitt der letzten 7 Tage
+  und die gehandelte Menge.
 - **Gebühr:** Ein Teil vom Geld jedes Verkaufs geht an die Staatskasse der Nation des
   Verkäufers. Den Satz legt jede Nation selbst fest: `/nation boersengebuehr <Prozent>`
   (Staatschef), `/nation boersengebuehr standard` nimmt wieder den Server-Standard

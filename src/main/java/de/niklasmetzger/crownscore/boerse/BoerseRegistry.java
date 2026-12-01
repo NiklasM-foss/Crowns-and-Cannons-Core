@@ -48,6 +48,12 @@ public final class BoerseRegistry {
     public static final RegistryObject<Block> REDNERPULT = block("rednerpult",
             () -> new de.niklasmetzger.crownscore.gericht.PultBlock(eigenschaften(MapColor.COLOR_BROWN, SoundType.WOOD).noOcclusion(), false));
 
+    /** Zeitung: Ausgabe (nur aus dem Postfach oder per /zeitung) und Reporter-Kamera. */
+    public static final RegistryObject<Item> ZEITUNG = ITEMS.register("zeitung",
+            () -> new de.niklasmetzger.crownscore.zeitung.ZeitungItem(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> KAMERA = item("reporterkamera",
+            () -> new de.niklasmetzger.crownscore.zeitung.KameraItem(new Item.Properties().stacksTo(1)));
+
     // Reiter-ID bleibt "warenboerse", damit bestehende Welten und Einstellungen passen
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("warenboerse", () -> CreativeModeTab.builder()
             .title(Component.literal("Crowns Core"))
@@ -64,6 +70,12 @@ public final class BoerseRegistry {
     static RegistryObject<Block> block(String name, Supplier<Block> b) {
         RegistryObject<Block> ro = BLOCKS.register(name, b);
         ALLE.add(ITEMS.register(name, () -> new BlockItem(ro.get(), new Item.Properties())));
+        return ro;
+    }
+
+    static RegistryObject<Item> item(String name, Supplier<Item> i) {
+        RegistryObject<Item> ro = ITEMS.register(name, i);
+        ALLE.add(ro);
         return ro;
     }
 

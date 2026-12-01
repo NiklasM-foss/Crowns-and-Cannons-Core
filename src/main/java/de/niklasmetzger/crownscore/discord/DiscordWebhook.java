@@ -47,21 +47,25 @@ public final class DiscordWebhook {
     }
 
     public static void kriegsnews(String text) {
+        de.niklasmetzger.crownscore.zeitung.ZeitungService.merken("Krieg", text);
         if (DiscordBot.kanal(CrownsConfig.BOT_KANAL_KRIEGSNEWS.get(), text)) return;
         send(de.niklasmetzger.crownscore.config.CrownsGeheim.WEBHOOK_KRIEGSNEWS.get(), text);
     }
 
     public static void gericht(String text) {
+        de.niklasmetzger.crownscore.zeitung.ZeitungService.merken("Gericht", text);
         if (DiscordBot.kanal(CrownsConfig.BOT_KANAL_GERICHT.get(), text)) return;
         send(de.niklasmetzger.crownscore.config.CrownsGeheim.WEBHOOK_GERICHT.get(), text);
     }
 
     public static void aktivitaet(String text) {
+        de.niklasmetzger.crownscore.zeitung.ZeitungService.merken("Gesellschaft", text);
         if (DiscordBot.kanal(CrownsConfig.BOT_KANAL_AKTIVITAET.get(), text)) return;
         send(de.niklasmetzger.crownscore.config.CrownsGeheim.WEBHOOK_AKTIVITAET.get(), text);
     }
 
     public static void news(String text) {
+        de.niklasmetzger.crownscore.zeitung.ZeitungService.merken(null, text);
         if (DiscordBot.kanal(DiscordBot.newsKanal(), text)) return;
         String url = de.niklasmetzger.crownscore.config.CrownsGeheim.WEBHOOK_NEWS.get();
         if (url == null || url.isBlank()) url = de.niklasmetzger.crownscore.config.CrownsGeheim.WEBHOOK_KRIEGSNEWS.get();

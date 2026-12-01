@@ -83,6 +83,11 @@ public final class PostfachMenu extends ChestMenu {
             }
         }
         for (Nachricht n : Postfach.von(d, p.getUUID())) {
+            if (!n.anhang.isEmpty()) {
+                add(Art.NACHRICHT, n, n.anhang, n.titel, ChatFormatting.GOLD, true,
+                        List.of(TimeUtil.fmtShort(n.zeit), kurz(n.text), "Klick: ins Inventar nehmen, Shift-Klick: loeschen"));
+                continue;
+            }
             add(Art.NACHRICHT, n, n.gelesen ? Items.MAP : Items.FILLED_MAP, n.titel, n.gelesen ? ChatFormatting.GRAY : ChatFormatting.WHITE, !n.gelesen,
                     List.of(TimeUtil.fmtShort(n.zeit), kurz(n.text), "Klick: lesen, Shift-Klick: loeschen"));
         }
@@ -98,8 +103,12 @@ public final class PostfachMenu extends ChestMenu {
     }
 
     private void add(Art art, Object ziel, net.minecraft.world.item.Item icon, String titel, ChatFormatting farbe, boolean neu, List<String> lore) {
+        add(art, ziel, new ItemStack(icon), titel, farbe, neu, lore);
+    }
+
+    private void add(Art art, Object ziel, ItemStack vorlage, String titel, ChatFormatting farbe, boolean neu, List<String> lore) {
         if (eintraege.size() >= 54) return;
-        ItemStack s = new ItemStack(icon);
+        ItemStack s = vorlage.copyWithCount(1);
         s.setHoverName(Component.literal(titel).withStyle(st -> st.withItalic(false).withColor(farbe).withBold(neu)));
         CompoundTag display = s.getOrCreateTagElement("display");
         ListTag l = new ListTag();
@@ -121,6 +130,16 @@ public final class PostfachMenu extends ChestMenu {
                         if (type == ClickType.QUICK_MOVE) {
                             d.nachrichten.remove(n);
                             d.setDirty();
+                        } else if (!n.anhang.isEmpty()) {
+                            ItemStack a = n.anhang.copy();
+                            if (!sp.getInventory().add(a)) {
+                                sp.sendSystemMessage(Component.literal(Msg.PREFIX + "§cKein Platz im Inventar."));
+                            } else {
+                                n.anhang = ItemStack.EMPTY;
+                                n.gelesen = true;
+                                d.setDirty();
+                                sp.sendSystemMessage(Component.literal(Msg.PREFIX + "§a" + n.titel + " liegt jetzt in deinem Inventar (Rechtsklick zum Lesen)."));
+                            }
                         } else {
                             Postfach.lesen(sp, n);
                         }

@@ -13,5 +13,7 @@
   "key.crownscore.menue": "Crowns-Menü öffnen",
   "key.categories.crownscore": "Crowns Core",
   "block.crownscore.richterpult": "Richterpult",
-  "block.crownscore.rednerpult": "Rednerpult"
+  "block.crownscore.rednerpult": "Rednerpult",
+  "item.crownscore.zeitung": "Zeitung",
+  "item.crownscore.reporterkamera": "Reporter-Kamera"
 }

@@ -29,7 +29,9 @@ public final class ElectionService {
     public static void finish(MinecraftServer server, CrownsData d, Election e) {
         e.beendet = true;
         // Nur Stimmen zaehlen, deren Waehler noch dazugehoeren (ausgetretene Buerger, aufgeloeste Nationen nicht)
-        if (e.parlament) {
+        if (e.fall > 0 || !e.waehler.isEmpty()) {
+            e.stimmen.keySet().removeIf(k -> !e.waehler.contains(k));
+        } else if (e.parlament) {
             e.stimmen.keySet().removeIf(k -> !d.nations.containsKey(k));
         } else {
             de.niklasmetzger.crownscore.data.Nation nat = d.nations.get(e.nation);
@@ -83,6 +85,14 @@ public final class ElectionService {
             }
         }
         d.setDirty();
+        AbstimmungService.beendet(server, e);
+        if (e.fall > 0) {
+            Msg.broadcast(server, "Gericht: Die Geschworenen im Fall " + e.fall + " haben abgestimmt: " + e.ergebnis);
+            DiscordWebhook.news(":scales: **Geschworene, Fall " + e.fall + "**: " + e.titel + "\nErgebnis: " + e.ergebnis
+                    + "\nBeteiligung: " + e.stimmen.size() + " von " + e.waehler.size());
+            de.niklasmetzger.crownscore.gericht.GerichtService.geschworeneFertig(server, e);
+            return;
+        }
         Msg.broadcast(server, (e.parlament ? "Abstimmung" : "Wahl") + " \"" + e.titel + "\" in " + wo + " beendet: " + e.ergebnis);
         DiscordWebhook.news(":ballot_box: **" + (e.parlament ? "Parlamentsabstimmung" : "Wahl in " + wo) + "**: " + e.titel + "\nErgebnis: " + e.ergebnis
                 + "\nBeteiligung: " + e.stimmen.size() + (e.parlament ? " Nationen" : " Stimmen"));

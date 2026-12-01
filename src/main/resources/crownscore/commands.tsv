@@ -137,6 +137,8 @@
 /abstimmung enthaltung	BEAMTER	Für die eigene Nation enthalten.
 /abstimmung status	ALLE	Stand der Parlamentsabstimmung.
 /abstimmung abbrechen	ADMIN	Abstimmung abbrechen.
+/stimmzettel	ALLE	Stimmzettel: alle Wahlen, Parlaments- und Geschworenenabstimmungen, bei denen du abstimmen darfst, mit Knopf je Option. Jede Wahl läuft auch als Umfrage im Discord.
+/stimmzettel <Nr> <Option>	ALLE	Direkt abstimmen (so arbeiten die Knöpfe im Chat).
 @visum	Visa	Einreiseerlaubnis für fremde Spieler (Regel 5.1).
 /visum erteilen <Spieler> [Tage]	BEAMTER	Visum für das eigene Gebiet erteilen.
 /visum entziehen <Spieler>	BEAMTER	Visum entziehen.
@@ -219,6 +221,23 @@
 /gericht richter	ALLE	Listet die ernannten Richter. Admins dürfen immer richten.
 /gericht richter ernennen <Spieler>	ADMIN	Spieler zum Richter ernennen.
 /gericht richter entlassen <Spieler>	ADMIN	Richter entlassen.
+/gericht klage <Spieler> <Grund>	ALLE	Klage einreichen. Richter sehen sie am Richterpult (Reiter Fälle), Kläger und Beklagter bekommen Post.
+/gericht faelle [alle]	ALLE	Offene Fälle, mit alle auch erledigte.
+/gericht verhandeln <Nr>	ALLE	Nur Richter: Fall verhandeln, eröffnet die Verhandlung mit Discord-Bühne.
+/gericht abweisen <Nr> [Grund]	ALLE	Nur Richter: Klage abweisen.
+/gericht geschworene anmelden	ALLE	Als Geschworener melden. Richter losen aus der Liste aus.
+/gericht geschworene abmelden	ALLE	Von der Liste der Geschworenen streichen.
+/gericht geschworene auslosen [Anzahl]	ALLE	Nur Richter: Geschworene für den laufenden Fall auslosen, wer online ist zuerst.
+/gericht geschworene ernennen <Spieler>	ALLE	Nur Richter: Geschworenen selbst bestimmen.
+/gericht geschworene entlassen <Spieler>	ALLE	Nur Richter: Geschworenen streichen.
+/gericht geschworene abstimmen <Minuten>	ALLE	Nur Richter: Geschworene stimmen über Schuldig oder Nicht schuldig ab, im Stimmzettel und als Discord-Umfrage.
+/gericht geschworene auszaehlen	ALLE	Nur Richter: Abstimmung der Geschworenen sofort auszählen.
+/gericht urteil freispruch [Begründung]	ALLE	Nur Richter: Freispruch im laufenden Fall.
+/gericht urteil geldstrafe <Betrag> <klaeger|staat> [Begründung]	ALLE	Nur Richter: Geldstrafe, geht an den Kläger oder verfällt an den Staat. Fehlt Geld, wird der Rest beim nächsten Login eingezogen.
+/gericht urteil haft <Minuten> [Begründung]	ALLE	Nur Richter: Haft im Gefängnis, zählt nur Zeit, die der Spieler online ist.
+/gericht urteil bann <Stunden> [Begründung]	ALLE	Nur Richter: Bann für einige Stunden.
+/gericht freilassen <Spieler>	ALLE	Nur Richter: Häftling vorzeitig freilassen.
+/gericht gefaengnis setzen	ADMIN	Gefängnis an der eigenen Position setzen. Häftlinge dürfen sich höchstens 6 Blöcke entfernen.
 @boerse	Warenbörse	Angebote und Gesuche zwischen Spielern und Nationen. Gehandelt wird über Börsenanschlüsse an Lagern (Truhen, AE2, Mekanism QIO, Create), Rechtsklick auf den Anschluss öffnet die Börse. Ware und Gegenleistung gehen beim Abschluss direkt von Lager zu Lager.
 /boerse	ALLE	Warenbörse ohne Lager öffnen: Aufträge ansehen, eigene zurückziehen, Abholfach leeren, Waren nur gegen Geld kaufen.
 @navi	Navi für Schiffe	Seeroute um Küsten und Inseln herum, als Linie auf Xaero's Minimap und World Map, mit Hinweisen in der Actionbar. Das Ziel geht auch per Rechtsklick auf der World Map (Navi hierher). Weicht man ab, wird die Route neu berechnet.
@@ -235,3 +254,11 @@
 /cccore flaggen annehmen <Nation>	ADMIN	Flagge freigeben, alle Bürger tragen sie sofort.
 /cccore flaggen ablehnen <Nation> [Grund]	ADMIN	Flagge ablehnen, der Staatschef bekommt den Grund.
 /cccore flaggen vorschau <Nation>	ADMIN	Die wartende Flagge 60 Sekunden auf dem eigenen Rücken tragen, mit F5 ansehen.
+@zeitung	Tageszeitung	Jeden Morgen eine Ausgabe aus allem, was auf dem Server passiert ist (auch was nirgends gemeldet wurde: Statistiken, Nationen, Börse, Aufenthaltsorte), geschrieben von einem Sprachmodell, mit Fotos aus dem Spiel. Jeder bekommt sie als Gegenstand ins Postfach, dazu erscheint sie im Discord.
+/zeitung	ALLE	Neueste Ausgabe lesen.
+/zeitung lesen <Nr>	ALLE	Eine bestimmte Ausgabe lesen.
+/zeitung exemplar [Nr]	ALLE	Ein Exemplar ins Inventar legen.
+/zeitung archiv	ALLE	Die letzten zehn Ausgaben.
+/zeitung erstellen	ADMIN	Neue Ausgabe sofort schreiben lassen.
+/zeitung fotos	ADMIN	Eingereichte und automatische Fotos ansehen.
+/zeitung fotos loeschen <ID>	ADMIN	Foto löschen, es erscheint dann nicht in der Zeitung.

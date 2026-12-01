@@ -26,7 +26,8 @@ import java.util.Locale;
  */
 public class BoerseScreen extends Screen {
     private static final int W = 384, H = 244, ZEILE = 22, PREISE = 3;
-    private static final String[] REITER = {"Angebote", "Gesuche", "Meine", "Neuer Auftrag", "Abholfach"};
+    private static final String[] REITER = {"Angebote", "Gesuche", "Meine", "Neuer Auftrag", "Abholfach", "Preise"};
+    private static final int[] REITER_B = {60, 56, 48, 80, 62, 50};
     private static final int GOLD = 0xFFE8C267, GRAU = 0xFFA0A0A0, WEISS = 0xFFFFFFFF, ROT = 0xFFFF6B6B, GRUEN = 0xFF7CDB7C;
 
     private static BoerseNetz.Stand stand;
@@ -40,20 +41,28 @@ public class BoerseScreen extends Screen {
     private static final ItemStack[] neuItem = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
     private static final String[] sGeld = {"", "", ""}, sItemMenge = {"1", "1", "1"};
     private static int preisZeilen = 1;
-    private static String sSuche = "", sLose = "1", sMenge = "64", sAnzahl = "1", sPicker = "";
+    private static String sSuche = "", sLose = "1", sMenge = "64", sAnzahl = "1", sPicker = "", sFrist = "";
+    private static BoerseNetz.Preise preisDaten;
+    private static ItemStack preisWahl = ItemStack.EMPTY;
     /** Welches Feld die Auswahl rechts fuellt: 0 = Ware, 1..3 = Gegenstand von Preis 1..3. */
     private static int pickerZiel;
 
     private int left, top, scroll, pickerScroll;
     /** Auftrag, fuer den gerade der Preis gewaehlt wird (0 = keiner). */
     private long wahlId;
-    private EditBox suche, lose, menge, anzahl, picker;
+    private EditBox suche, lose, menge, anzahl, picker, frist;
     private final EditBox[] geld = new EditBox[PREISE], itemMenge = new EditBox[PREISE];
     private Button erstellen, insLager, insInventar, typAngebot, typGesuch, mehr;
     private final Button[] weg = new Button[PREISE];
 
     public BoerseScreen() {
         super(Component.literal("Warenbörse"));
+    }
+
+    /** Preisverlauf vom Server (Reiter Preise). */
+    public static void preise(BoerseNetz.Preise p) {
+        preisDaten = p;
+        if (preisWahl.isEmpty() && !p.liste().isEmpty()) preisWahl = p.liste().get(0).item();
     }
 
     /** Neuer Stand vom Server. */
@@ -87,9 +96,10 @@ public class BoerseScreen extends Screen {
                 reiter = r;
                 scroll = 0;
                 wahlId = 0;
+                if (r == 5) senden(BoerseNetz.Aktion.einfach(BoerseNetz.Aktion.PREISE, 0, 0));
                 sichtbar();
-            }).bounds(bx, top + 30, i == 3 ? 86 : 68, 16).build());
-            bx += (i == 3 ? 86 : 68) + 3;
+            }).bounds(bx, top + 30, REITER_B[i], 16).build());
+            bx += REITER_B[i] + 3;
         }
         suche = feld(left + 8, top + 52, 150, sSuche, s -> {
             sSuche = s;
@@ -100,6 +110,9 @@ public class BoerseScreen extends Screen {
         int lx = left + 8;
         menge = feld(lx + 92, top + 98, 60, sMenge, s -> sMenge = s);
         anzahl = feld(lx + 92, top + 118, 60, sAnzahl, s -> sAnzahl = s);
+        frist = feld(lx + 140, top + 70, 26, sFrist, s -> sFrist = s);
+        frist.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                "Frist in Tagen (leer = ohne). Danach wird der Auftrag geschlossen und was noch in Treuhand liegt, geht zurück. Ein Gesuch mit Frist ist ein Lieferauftrag.")));
         for (int i = 0; i < PREISE; i++) {
             final int k = i;
             geld[i] = feld(lx + 44, preisY(i), 46, sGeld[i], s -> sGeld[k] = s);
@@ -164,7 +177,8 @@ public class BoerseScreen extends Screen {
 
     private void sichtbar() {
         boolean liste = reiter <= 2, neu = reiter == 3, fach = reiter == 4;
-        suche.visible = liste;
+        suche.visible = liste || reiter == 5;
+        frist.visible = neu;
         lose.visible = reiter <= 1;
         menge.visible = neu;
         anzahl.visible = neu;
@@ -355,7 +369,8 @@ public class BoerseScreen extends Screen {
         super.render(g, mx, my, pt);
         if (reiter <= 2) liste(g, mx, my);
         else if (reiter == 3) neu(g, mx, my);
-        else fach(g, mx, my);
+        else if (reiter == 4) fach(g, mx, my);
+        else preisVerlauf(g, mx, my);
         if (System.currentTimeMillis() < meldungBis) {
             g.drawString(font, font.plainSubstrByWidth(meldung.replaceAll("§[0-9a-fk-or]", ""), W - 16), left + 8, top + H - 12,
                     meldung.startsWith("§c") ? ROT : meldung.startsWith("§a") ? GRUEN : GRAU, false);
@@ -388,7 +403,8 @@ public class BoerseScreen extends Screen {
             g.renderItem(e.ware(), left + 9, y + 2);
             String kopf = font.plainSubstrByWidth(zahl(e.menge()) + "× " + BoerseNetz.anzeige(e.ware()).getString(), 150);
             g.drawString(font, kopf, left + 30, y + 2, WEISS, false);
-            String lose = "  " + e.lose() + (e.loseGesamt() > 1 ? "/" + e.loseGesamt() : "") + (e.lose() == 1 && e.loseGesamt() == 1 ? " Los" : " Lose");
+            String lose = "  " + e.lose() + (e.loseGesamt() > 1 ? "/" + e.loseGesamt() : "") + (e.lose() == 1 && e.loseGesamt() == 1 ? " Los" : " Lose")
+                    + (e.frist() > 0 ? " · noch " + rest(e.frist()) : "");
             g.drawString(font, lose, left + 30 + font.width(kopf), y + 2, 0xFF8C7A5A, false);
             g.drawString(font, font.plainSubstrByWidth((e.gesuch() ? "zahlt " : "für ") + preise(e), 200), left + 30, y + 11, GRAU, false);
             String rechts = font.plainSubstrByWidth(e.name(), 110);
@@ -482,7 +498,9 @@ public class BoerseScreen extends Screen {
 
     private void neu(GuiGraphics g, int mx, int my) {
         int lx = left + 8;
-        g.drawString(font, neuGesuch ? "▶ Du suchst etwas" : "▶ Du bietest etwas an", lx, top + 73, GOLD, false);
+        g.drawString(font, neuGesuch ? "▶ Du suchst etwas" : "▶ Du bietest an", lx, top + 73, GOLD, false);
+        g.drawString(font, "Frist", lx + 112, top + 73, GRAU, false);
+        g.drawString(font, "T.", lx + 169, top + 73, GRAU, false);
         g.drawString(font, neuGesuch ? "Gesucht:" : "Ware:", lx, top + 87, GRAU, false);
         slot(g, lx + 92, top + 80, neuWare, pickerZiel == 0);
         g.drawString(font, font.plainSubstrByWidth(neuWare.isEmpty() ? "rechts auswählen" : kurz(neuWare), 64), lx + 114, top + 86,
@@ -520,6 +538,8 @@ public class BoerseScreen extends Screen {
                 }
             }
         }
+        double ft = geldAus(sFrist);
+        if (ft > 0 && ft <= 60) z.add("§7" + (neuGesuch ? "Lieferauftrag, " : "") + "läuft " + rest((long) (ft * 24) * 3_600_000L) + ", danach geht der Rest zurück");
         int zy = top + 204;
         for (String s : z) {
             g.drawString(font, font.plainSubstrByWidth(s.substring(2), 182), lx, zy, s.startsWith("§a") ? GRUEN : s.startsWith("§c") ? ROT : GRAU, false);
@@ -559,6 +579,100 @@ public class BoerseScreen extends Screen {
             List<Component> t = new ArrayList<>(getTooltipFromItem(minecraft, tip));
             if (tipAnz > 0) t.add(Component.literal("Im Lager: " + zahl(tipAnz)).withStyle(ChatFormatting.GREEN));
             g.renderComponentTooltip(font, t, mx, my);
+        }
+    }
+
+    /** Restzeit kurz: "3 T.", "5 Std.", "12 Min.". */
+    private static String rest(long ms) {
+        long min = Math.max(1, ms / 60_000);
+        if (min >= 48 * 60) return (min / 1440) + " T.";
+        if (min >= 120) return (min / 60) + " Std.";
+        return min + " Min.";
+    }
+
+    private List<BoerseNetz.PreisInfo> preisListe() {
+        List<BoerseNetz.PreisInfo> l = new ArrayList<>();
+        if (preisDaten == null) return l;
+        String f = sSuche.trim().toLowerCase(Locale.ROOT);
+        for (BoerseNetz.PreisInfo p : preisDaten.liste()) if (f.isEmpty() || passt(p.item(), f)) l.add(p);
+        return l;
+    }
+
+    /** Reiter Preise: links die gehandelten Gegenstaende, rechts der Verlauf der letzten 30 Tage. */
+    private void preisVerlauf(GuiGraphics g, int mx, int my) {
+        g.drawString(font, "Preis je Stück, nur Käufe gegen Geld", left + 196, top + 55, GRAU, false);
+        List<BoerseNetz.PreisInfo> l = preisListe();
+        int y = listeOben();
+        if (preisDaten == null) {
+            g.drawString(font, "Lade …", left + 12, y + 6, GRAU, false);
+            return;
+        }
+        if (l.isEmpty()) {
+            g.drawString(font, "Noch keine Abschlüsse gegen Geld.", left + 12, y + 6, GRAU, false);
+            return;
+        }
+        BoerseNetz.PreisInfo wahl = null;
+        for (BoerseNetz.PreisInfo p : l) if (ItemStack.isSameItemSameTags(p.item(), preisWahl)) wahl = p;
+        if (wahl == null) {
+            wahl = l.get(0);
+            preisWahl = wahl.item();
+        }
+        ItemStack tip = ItemStack.EMPTY;
+        for (int i = scroll; i < l.size() && i < scroll + sichtbareZeilen(); i++, y += ZEILE) {
+            BoerseNetz.PreisInfo p = l.get(i);
+            g.fill(left + 6, y, left + 190, y + ZEILE - 2, p == wahl ? 0x60E8C267 : (i % 2 == 0) ? 0x40FFFFFF : 0x20FFFFFF);
+            g.renderItem(p.item(), left + 9, y + 2);
+            g.drawString(font, font.plainSubstrByWidth(BoerseNetz.anzeige(p.item()).getString(), 150), left + 30, y + 2, WEISS, false);
+            String t = geldText(p.letzter()) + (Double.isNaN(p.schnitt7()) ? "" : " · Ø7T " + geldText(p.schnitt7()));
+            g.drawString(font, font.plainSubstrByWidth(t, 156), left + 30, y + 11, GRAU, false);
+            if (mx >= left + 8 && mx < left + 26 && my >= y + 2 && my < y + 18) tip = p.item();
+        }
+        // Diagramm
+        int cx = left + 200, cy = listeOben() + 24, cw = W - 212, ch = 90;
+        g.renderItem(wahl.item(), left + 196, listeOben());
+        g.drawString(font, font.plainSubstrByWidth(BoerseNetz.anzeige(wahl.item()).getString(), cw - 16), left + 216, listeOben() + 4, GOLD, false);
+        double lo = Double.MAX_VALUE, hi = 0;
+        for (double v : wahl.tage()) {
+            if (Double.isNaN(v)) continue;
+            lo = Math.min(lo, v);
+            hi = Math.max(hi, v);
+        }
+        g.fill(cx, cy, cx + cw, cy + ch, 0x30000000);
+        if (hi > 0) {
+            if (hi - lo < hi * 0.1) {
+                lo = Math.max(0, lo - hi * 0.1);
+                hi = hi * 1.1;
+            }
+            double[] t = wahl.tage();
+            int n = t.length, px = -1, py = -1;
+            for (int i = 0; i < n; i++) {
+                if (Double.isNaN(t[i])) continue;
+                int x = cx + 2 + (int) ((cw - 4) * (i / (double) Math.max(1, n - 1)));
+                int yy = cy + ch - 3 - (int) ((ch - 6) * ((t[i] - lo) / Math.max(1e-9, hi - lo)));
+                if (px >= 0) linie(g, px, py, x, yy, GOLD);
+                g.fill(x - 1, yy - 1, x + 2, yy + 2, WEISS);
+                px = x;
+                py = yy;
+            }
+            g.drawString(font, geldText(hi), cx + 2, cy + 2, 0xFF909090, false);
+            g.drawString(font, geldText(lo), cx + 2, cy + ch - 10, 0xFF909090, false);
+        }
+        g.drawString(font, "vor 30 Tagen", cx, cy + ch + 2, 0xFF707070, false);
+        g.drawString(font, "heute", cx + cw - font.width("heute"), cy + ch + 2, 0xFF707070, false);
+        int zy = cy + ch + 14;
+        g.drawString(font, "Letzter Preis: " + geldText(wahl.letzter()), cx, zy, WEISS, false);
+        g.drawString(font, font.plainSubstrByWidth("Ø 7 Tage: " + (Double.isNaN(wahl.schnitt7()) ? "keine Käufe"
+                : geldText(wahl.schnitt7()) + " (" + zahl(wahl.menge7()) + " Stück)"), cw), cx, zy + 10, GRAU, false);
+        g.drawString(font, font.plainSubstrByWidth("30 Tage: " + zahl(wahl.menge30()) + " Stück"
+                + (Double.isNaN(wahl.min30()) ? "" : ", " + geldText(wahl.min30()) + " bis " + geldText(wahl.max30())), cw), cx, zy + 20, GRAU, false);
+        if (!tip.isEmpty()) g.renderTooltip(font, tip, mx, my);
+    }
+
+    private static void linie(GuiGraphics g, int x0, int y0, int x1, int y1, int farbe) {
+        int schritte = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (int i = 0; i <= schritte; i++) {
+            int x = x0 + (x1 - x0) * i / Math.max(1, schritte), y = y0 + (y1 - y0) * i / Math.max(1, schritte);
+            g.fill(x, y, x + 1, y + 1, farbe);
         }
     }
 
@@ -625,6 +739,17 @@ public class BoerseScreen extends Screen {
         }
         if (super.mouseClicked(mx, my, button)) return true;
         if (stand == null) return false;
+        if (reiter == 5) {
+            List<BoerseNetz.PreisInfo> l = preisListe();
+            int y = listeOben();
+            for (int i = scroll; i < l.size() && i < scroll + sichtbareZeilen(); i++, y += ZEILE) {
+                if (mx >= left + 6 && mx < left + 190 && my >= y && my < y + ZEILE - 2) {
+                    preisWahl = l.get(i).item();
+                    return true;
+                }
+            }
+            return false;
+        }
         if (reiter <= 2) {
             List<BoerseNetz.Eintrag> l = liste();
             int y = listeOben();
@@ -687,8 +812,8 @@ public class BoerseScreen extends Screen {
     }
 
     private void clampScroll() {
-        if (reiter > 2) return;
-        int max = Math.max(0, liste().size() - sichtbareZeilen());
+        if (reiter > 2 && reiter != 5) return;
+        int max = Math.max(0, (reiter == 5 ? preisListe().size() : liste().size()) - sichtbareZeilen());
         scroll = Math.max(0, Math.min(max, scroll));
     }
 
@@ -700,7 +825,13 @@ public class BoerseScreen extends Screen {
                 return;
             }
         }
+        double ft = sFrist.isBlank() ? 0 : geldAus(sFrist);
+        if (ft < 0 || ft > 60) {
+            meldung = "§cDie Frist ist eine Zahl von Tagen bis 60 (leer = ohne).";
+            meldungBis = System.currentTimeMillis() + 6000;
+            return;
+        }
         senden(new BoerseNetz.Aktion(BoerseNetz.Aktion.ERSTELLEN, 0, zahlAus(sAnzahl, 0), 0, neuGesuch, neuWare, zahlAus(sMenge, 0),
-                eingegebenePreise()));
+                eingegebenePreise(), (int) Math.round(ft * 24)));
     }
 }

@@ -29,7 +29,7 @@ import java.util.UUID;
  * Aktionen, abgebaute Bloecke, hergestellte Items, getoetete Kreaturen ...) aus world/stats und die Werte aus Crowns Core
  * (Konto, Nation, Staatskasse, Boerse, Staedte, Discord, Richter). Dazu Zahlen fuer die Ranglisten.
  */
-final class TabelleStatistik {
+public final class TabelleStatistik {
     private TabelleStatistik() {}
 
     private enum Einheit { ANZAHL, STRECKE, ZEIT, SCHADEN }
@@ -232,6 +232,35 @@ final class TabelleStatistik {
         a.add(label);
         a.add(wert);
         return a;
+    }
+
+    /**
+     * Fuer die Zeitung: Rohwerte eines Spielers (Spielzeit in Ticks, Strecke in cm) und die Listen abgebaut,
+     * hergestellt und getoetet, damit sich die Unterschiede zur letzten Ausgabe berechnen lassen.
+     */
+    public static JsonObject zeitung(MinecraftServer server, UUID id, ServerPlayer online) {
+        JsonObject s = stats(server, id, online);
+        JsonObject u = new JsonObject();
+        u.addProperty("spielzeit", wert(s, "minecraft:custom", "minecraft:play_time"));
+        u.addProperty("tode", wert(s, "minecraft:custom", "minecraft:deaths"));
+        u.addProperty("spielerGetoetet", wert(s, "minecraft:custom", "minecraft:player_kills"));
+        u.addProperty("kreaturen", summe(s, "minecraft:killed"));
+        u.addProperty("abgebaut", summe(s, "minecraft:mined"));
+        u.addProperty("hergestellt", summe(s, "minecraft:crafted"));
+        u.addProperty("benutzt", summe(s, "minecraft:used"));
+        u.addProperty("strecke", strecke(s));
+        u.addProperty("fische", wert(s, "minecraft:custom", "minecraft:fish_caught"));
+        u.addProperty("handel", wert(s, "minecraft:custom", "minecraft:traded_with_villager"));
+        u.addProperty("gezuechtet", wert(s, "minecraft:custom", "minecraft:animals_bred"));
+        for (String k : new String[]{"minecraft:mined", "minecraft:crafted", "minecraft:killed"}) {
+            if (s.has(k)) u.add(k, s.get(k).deepCopy());
+        }
+        return u;
+    }
+
+    /** Lesbarer Name eines Blocks, Items oder Wesens (typ "block", "item", "entity"). */
+    public static String anzeigename(String id, String typ) {
+        return name(id, typ);
     }
 
     /** Zahlen fuer Uebersicht und Ranglisten. */

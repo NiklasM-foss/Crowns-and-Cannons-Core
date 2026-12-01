@@ -27,9 +27,29 @@ public final class GerichtNetz {
         }
     }
 
-    /** Stand fuer die Oberflaeche. oeffnen = Oberflaeche aufmachen, sonst nur aktualisieren, falls offen. */
+    /** Ein Fall fuer den Reiter Faelle. status = OFFEN, VERHANDLUNG, ENTSCHIEDEN, ABGEWIESEN. */
+    public record FallInfo(int id, String klaeger, String beklagter, String grund, String status, String urteil) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(id);
+            b.writeUtf(klaeger, 64);
+            b.writeUtf(beklagter, 64);
+            b.writeUtf(grund, 300);
+            b.writeUtf(status, 32);
+            b.writeUtf(urteil, 600);
+        }
+
+        static FallInfo read(FriendlyByteBuf b) {
+            return new FallInfo(b.readVarInt(), b.readUtf(64), b.readUtf(64), b.readUtf(300), b.readUtf(32), b.readUtf(600));
+        }
+    }
+
+    /**
+     * Stand fuer die Oberflaeche. oeffnen = Oberflaeche aufmachen, sonst nur aktualisieren, falls offen. fall = Fall
+     * der laufenden Verhandlung (0 = keiner), dazu Geschworene, Pool-Groesse und Stand ihrer Abstimmung.
+     */
     public record Stand(boolean oeffnen, boolean offen, String titel, String vorsitz, boolean richter, boolean discord,
-                        List<Eintrag> eintraege, String meldung) {
+                        List<Eintrag> eintraege, String meldung, List<FallInfo> faelle, int fall, String geschworene, int pool,
+                        boolean abstimmung, String juryErgebnis, boolean gefaengnis) {
         public void write(FriendlyByteBuf b) {
             b.writeBoolean(oeffnen);
             b.writeBoolean(offen);
@@ -40,6 +60,14 @@ public final class GerichtNetz {
             b.writeVarInt(eintraege.size());
             for (Eintrag e : eintraege) e.write(b);
             b.writeUtf(meldung, 512);
+            b.writeVarInt(faelle.size());
+            for (FallInfo f : faelle) f.write(b);
+            b.writeVarInt(fall);
+            b.writeUtf(geschworene, 1000);
+            b.writeVarInt(pool);
+            b.writeBoolean(abstimmung);
+            b.writeUtf(juryErgebnis, 300);
+            b.writeBoolean(gefaengnis);
         }
 
         public static Stand read(FriendlyByteBuf b) {
@@ -49,21 +77,31 @@ public final class GerichtNetz {
             int n = Math.min(b.readVarInt(), 500);
             List<Eintrag> l = new ArrayList<>();
             for (int i = 0; i < n; i++) l.add(Eintrag.read(b));
-            return new Stand(oeffnen, offen, titel, vorsitz, richter, discord, l, b.readUtf(512));
+            String meldung = b.readUtf(512);
+            int m = Math.min(b.readVarInt(), 200);
+            List<FallInfo> f = new ArrayList<>();
+            for (int i = 0; i < m; i++) f.add(FallInfo.read(b));
+            return new Stand(oeffnen, offen, titel, vorsitz, richter, discord, l, meldung, f, b.readVarInt(), b.readUtf(1000), b.readVarInt(),
+                    b.readBoolean(), b.readUtf(300), b.readBoolean());
         }
     }
 
-    /** Handlung am Richterpult. text = Titel (Eroeffnen) oder Schluessel des Teilnehmers (Wort/Entziehen). */
+    /**
+     * Handlung am Richterpult. text = Titel (Eroeffnen), Schluessel des Teilnehmers (Wort/Entziehen), Fallnummer
+     * (Verhandeln/Abweisen), Anzahl (Auslosen), Spielername (Ernennen/Entlassen), Minuten (Abstimmen) oder beim
+     * Urteil "art|wert|klaeger(1/0)|begruendung".
+     */
     public record Aktion(int art, String text) {
-        public static final int AKTUALISIEREN = 0, EROEFFNEN = 1, SCHLIESSEN = 2, WORT = 3, ENTZIEHEN = 4, ALLE_ENTZIEHEN = 5, ABLEHNEN = 6;
+        public static final int AKTUALISIEREN = 0, EROEFFNEN = 1, SCHLIESSEN = 2, WORT = 3, ENTZIEHEN = 4, ALLE_ENTZIEHEN = 5, ABLEHNEN = 6,
+                VERHANDELN = 7, ABWEISEN = 8, AUSLOSEN = 9, ERNENNEN = 10, ENTLASSEN = 11, ABSTIMMEN = 12, URTEIL = 13, AUSZAEHLEN = 14;
 
         public void write(FriendlyByteBuf b) {
             b.writeVarInt(art);
-            b.writeUtf(text, 256);
+            b.writeUtf(text, 512);
         }
 
         public static Aktion read(FriendlyByteBuf b) {
-            return new Aktion(b.readVarInt(), b.readUtf(256));
+            return new Aktion(b.readVarInt(), b.readUtf(512));
         }
     }
 }

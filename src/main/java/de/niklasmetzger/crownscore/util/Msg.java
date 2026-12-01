@@ -41,6 +41,7 @@ public final class Msg {
 
     public static void broadcast(MinecraftServer server, String s) {
         server.getPlayerList().broadcastSystemMessage(Component.literal(PREFIX + "§e" + s), false);
+        de.niklasmetzger.crownscore.zeitung.ZeitungService.merken(null, s);
     }
 
     /** Nachricht an alle Online-Mitglieder einer Nation. */
