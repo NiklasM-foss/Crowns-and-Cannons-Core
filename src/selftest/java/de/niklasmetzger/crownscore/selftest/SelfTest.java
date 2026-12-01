@@ -146,6 +146,9 @@ public class SelfTest {
         })).then(Commands.literal("zeitung").executes(ctx -> {
             zeitung(ctx.getSource().getServer());
             return 1;
+        })).then(Commands.literal("zeitungdemo").executes(ctx -> {
+            zeitungDemo(ctx.getSource().getServer());
+            return 1;
         })).then(Commands.literal("lieferung").executes(ctx -> {
             lieferung(ctx.getSource().getServer());
             return 1;
@@ -2754,6 +2757,45 @@ public class SelfTest {
             d.setDirty();
             de.niklasmetzger.crownscore.zeitung.ZeitungFotos.loeschen(server, foto[0]);
             check("Zeitung: aufgeraeumt", true, "");
+        });
+    }
+
+    /**
+     * Beispielausgabe: liest zeitung/demo.json (Inhalt wie vom Sprachmodell, Fotos schon in zeitung/fotos) und
+     * veroeffentlicht sie wie eine echte Ausgabe (Datei, Postfach, Discord).
+     */
+    private void zeitungDemo(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Zeitungdemo");
+        step("Veroeffentlichen", () -> {
+            try {
+                var dir = de.niklasmetzger.crownscore.zeitung.ZeitungService.ordner(server);
+                var json = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(dir.resolve("demo.json"))).getAsJsonObject();
+                var z = de.niklasmetzger.crownscore.zeitung.ZeitungData.get(server);
+                int nr = z.naechsteNr();
+                String datum = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", java.util.Locale.GERMAN));
+                String name = de.niklasmetzger.crownscore.config.CrownsConfig.ZEITUNG_NAME.get();
+                json.addProperty("nr", nr);
+                json.addProperty("datum", datum);
+                json.addProperty("name", name);
+                java.nio.file.Files.writeString(dir.resolve("ausgaben").resolve(nr + ".json"), json.toString());
+                z.ausgaben.add(new de.niklasmetzger.crownscore.zeitung.ZeitungData.Ausgabe(nr, de.niklasmetzger.crownscore.util.TimeUtil.now(), datum,
+                        json.get("schlagzeile").getAsString()));
+                z.setDirty();
+                var verteilen = de.niklasmetzger.crownscore.zeitung.ZeitungService.class.getDeclaredMethod("verteilen", MinecraftServer.class, int.class,
+                        String.class, String.class, String.class);
+                verteilen.setAccessible(true);
+                verteilen.invoke(null, server, nr, datum, name, json.get("schlagzeile").getAsString());
+                var discord = de.niklasmetzger.crownscore.zeitung.ZeitungService.class.getDeclaredMethod("discord", MinecraftServer.class, com.google.gson.JsonObject.class);
+                discord.setAccessible(true);
+                discord.invoke(null, server, json);
+                check("Zeitungdemo: Ausgabe " + nr + " veroeffentlicht", true, "");
+            } catch (Exception ex) {
+                check("Zeitungdemo", false, ex.toString());
+            }
         });
     }
 
