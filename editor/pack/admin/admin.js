@@ -29,7 +29,7 @@
       $("anmeldeStatus").textContent = "angemeldet" + (j.curseforge ? "" : " (ohne CurseForge-Schlüssel: nur Modrinth und Server)");
       $("anmeldeStatus").className = "leise";
       $("paketKarte").hidden = false;
-      $("katalogUrl").textContent = new URL("../katalog.json", location.href).href;
+      $("katalogUrl").textContent = "https://modpacks.niklasmetzger.de";
       packsLaden();
     });
   };
