@@ -1,10 +1,11 @@
-"""Modpack-Verwaltung fuer den Crowns-Helfer (Teil des Antrags-Dienstes, nur Python-Stdlib).
+"""Modpack-Verwaltung fuer den Modpack-Helfer (mehrere Packs, ein Katalog) (Teil des Antrags-Dienstes, nur Python-Stdlib).
 
 Die Admin-Seite (/pack/admin/) schickt eine Liste der Dateien einer Instanz mit Pruefsummen. Der Dienst sucht zu jeder
 Datei eine Quelle: erst Modrinth (exakt dieselbe Datei per SHA-1), dann CurseForge (wenn der Autor Downloads durch
 Programme erlaubt), dann eine auf den Pi hochgeladene Kopie. Nur wer die Weitergabe erlauben darf (offene Lizenz oder
 Erlaubnis des Autors), laedt eine Datei auf den Pi; die Angabe dazu wird gespeichert. "Veroeffentlichen" schreibt die
-Liste, die der Helfer bei den Spielern abholt.
+Liste, die der Helfer bei den Spielern abholt. Mehrere Packs: Der Katalog (/pack/katalog.json) nennt alle sichtbaren
+Packs, jedes hat eine eigene Liste (/pack/liste/<id>.json); die Spieler waehlen im Helfer, welche sie aktuell halten.
 
 Umgebung: PACK_PASSWORT (Admin-Seite), CF_API_KEY (CurseForge-Schnittstelle, optional), PACK_ORDNER (Standard /data/pack).
 """
@@ -22,7 +23,10 @@ PASSWORT = os.environ.get("PACK_PASSWORT", "")
 CF_KEY = os.environ.get("CF_API_KEY", "")
 ORDNER = os.environ.get("PACK_ORDNER", "/data/pack")
 DATEIEN = os.path.join(ORDNER, "dateien")
-LISTE = os.path.join(ORDNER, "crowns.json")
+LISTE = os.path.join(ORDNER, "crowns.json")  # alte Einzelliste, wird zum Pack "crowns"
+KATALOG = os.path.join(ORDNER, "katalog.json")
+PACKS = os.path.join(ORDNER, "packs")
+ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 UPLOADS = os.path.join(ORDNER, "uploads.json")
 VERLAUF = os.path.join(ORDNER, "verlauf")
 MAX_JSON = 4 * 1024 * 1024
@@ -49,6 +53,70 @@ def _speichern(p, obj):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, indent=1)
     os.replace(tmp, p)
+
+
+def _katalog():
+    k = _laden(KATALOG, None)
+    if not isinstance(k, dict) or not isinstance(k.get("packs"), dict):
+        k = {"packs": {"crowns": {"name": "Crowns & Cannons", "beschreibung": "", "sichtbar": True}}}
+    return k
+
+
+def _listenpfad(pid):
+    p = os.path.join(PACKS, pid + ".json")
+    if not os.path.exists(p) and pid == "crowns" and os.path.exists(LISTE):
+        return LISTE  # vor der Mehrfach-Verwaltung veroeffentlicht
+    return p
+
+
+def _liste(pid):
+    return _laden(_listenpfad(pid), {"version": 0, "dateien": [], "jvm": [], "instanzen": []})
+
+
+def katalog_oeffentlich():
+    out = []
+    for pid, e in sorted(_katalog()["packs"].items(), key=lambda x: x[1].get("name", "").lower()):
+        l = _liste(pid)
+        if e.get("sichtbar", True) and int(l.get("version", 0)) > 0:
+            out.append({"id": pid, "name": e.get("name", pid), "beschreibung": e.get("beschreibung", ""), "version": l.get("version"),
+                        "stand": l.get("stand", ""), "dateien": len(l.get("dateien", [])), "url": "/pack/liste/%s.json" % pid})
+    return {"name": "Modpacks", "packs": out}
+
+
+def katalog_admin():
+    out = []
+    for pid, e in sorted(_katalog()["packs"].items(), key=lambda x: x[1].get("name", "").lower()):
+        l = _liste(pid)
+        out.append({"id": pid, "name": e.get("name", pid), "beschreibung": e.get("beschreibung", ""), "sichtbar": e.get("sichtbar", True),
+                    "version": l.get("version", 0), "stand": l.get("stand", ""), "dateien": len(l.get("dateien", [])),
+                    "instanzen": l.get("instanzen", []), "jvm": l.get("jvm", [])})
+    return {"packs": out}
+
+
+def pack_verwalten(aktion, b):
+    pid = str(b.get("id", ""))
+    if not ID.match(pid):
+        return 400, {"fehler": "Kennung: Kleinbuchstaben, Ziffern und Bindestrich (z.B. mein-pack)"}
+    with lock:
+        k = _katalog()
+        if aktion == "anlegen":
+            if pid in k["packs"]:
+                return 400, {"fehler": "Die Kennung gibt es schon"}
+            k["packs"][pid] = {"name": str(b.get("name") or pid)[:80], "beschreibung": str(b.get("beschreibung", ""))[:300], "sichtbar": True}
+        elif pid not in k["packs"]:
+            return 404, {"fehler": "Pack nicht gefunden"}
+        elif aktion == "aendern":
+            e = k["packs"][pid]
+            if "name" in b and str(b["name"]).strip():
+                e["name"] = str(b["name"])[:80]
+            if "beschreibung" in b:
+                e["beschreibung"] = str(b["beschreibung"])[:300]
+            if "sichtbar" in b:
+                e["sichtbar"] = bool(b["sichtbar"])
+        elif aktion == "loeschen":
+            del k["packs"][pid]  # Dateien und Verlauf bleiben liegen
+        _speichern(KATALOG, k)
+    return 200, {"ok": True}
 
 
 def _post(url, daten, headers):
@@ -195,10 +263,14 @@ def hochladen(handler, sha512, name, erlaubnis, notiz):
 
 
 def veroeffentlichen(b):
+    pid = str(b.get("pack") or "crowns")
+    k = _katalog()["packs"]
+    if not ID.match(pid) or pid not in k:
+        return 400, {"fehler": "Pack unbekannt"}
     eintraege = b.get("eintraege") or []
     if not isinstance(eintraege, list) or len(eintraege) > 5000:
         return 400, {"fehler": "Liste ungueltig"}
-    alt = _laden(LISTE, {})
+    alt = _liste(pid)
     frueher = {}  # Schluessel (Projekt oder Pfad) -> fruehere Pfade, damit der Helfer alte Versionen entfernt
     for d in alt.get("dateien", []):
         frueher.setdefault(d.get("schluessel"), set()).update([d.get("pfad")] + d.get("alt", []))
@@ -218,11 +290,12 @@ def veroeffentlichen(b):
         return 400, {"fehler": "Ungueltige Pfade: " + ", ".join(fehler[:10])}
     jvm = [a for a in (b.get("jvm") or []) if isinstance(a, str) and re.match(r"^-[A-Za-z0-9_.:=/+\-]+$", a)]
     version = int(alt.get("version", 0)) + 1
-    liste = {"name": "Crowns & Cannons", "version": version, "stand": time.strftime("%Y-%m-%d %H:%M"),
-             "instanzen": b.get("instanzen") or alt.get("instanzen") or ["Crowns & Cannons"], "jvm": jvm, "dateien": dateien}
+    instanzen = [str(x)[:100] for x in (b.get("instanzen") or alt.get("instanzen") or [k[pid].get("name", pid)]) if str(x).strip()]
+    liste = {"id": pid, "name": k[pid].get("name", pid), "version": version, "stand": time.strftime("%Y-%m-%d %H:%M"),
+             "instanzen": instanzen, "jvm": jvm, "dateien": dateien}
     with lock:
-        _speichern(LISTE, liste)
-        _speichern(os.path.join(VERLAUF, "crowns-%d.json" % version), liste)
+        _speichern(os.path.join(PACKS, pid + ".json"), liste)
+        _speichern(os.path.join(VERLAUF, "%s-%d.json" % (pid, version)), liste)
     return 200, {"ok": True, "version": version, "dateien": len(dateien)}
 
 
@@ -232,6 +305,10 @@ def handle(handler, methode):
     # Oeffentliche Pfade wie hinter nginx auch direkt beantworten
     if pfad == "/pack/crowns.json":
         pfad = "/api/pack/liste"
+    elif pfad == "/pack/katalog.json":
+        pfad = "/api/pack/katalog"
+    elif pfad.startswith("/pack/liste/"):
+        pfad = "/api/pack/liste/" + pfad[len("/pack/liste/"):]
     elif pfad.startswith("/pack/datei/"):
         pfad = "/api/pack/datei/" + pfad[len("/pack/datei/"):]
     if not pfad.startswith("/api/pack/"):
@@ -241,8 +318,15 @@ def handle(handler, methode):
     query = {k: unquote_plus(v) for k, v in query.items()}
     try:
         if methode == "GET" and pfad == "/api/pack/liste":
-            liste = _laden(LISTE, {"version": 0, "dateien": [], "jvm": [], "instanzen": ["Crowns & Cannons"]})
-            return handler.antwort(200, liste) or True
+            return handler.antwort(200, _liste("crowns")) or True
+        if methode == "GET" and pfad == "/api/pack/katalog":
+            return handler.antwort(200, katalog_oeffentlich()) or True
+        m = re.match(r"^/api/pack/liste/([a-z0-9-]{1,40})\.json$", pfad)
+        if methode == "GET" and m:
+            e = _katalog()["packs"].get(m.group(1))
+            if not e or not e.get("sichtbar", True):
+                return handler.antwort(404, {"fehler": "nicht da"}) or True
+            return handler.antwort(200, _liste(m.group(1))) or True
         m = re.match(r"^/api/pack/datei/([0-9a-f]{128})$", pfad)
         if methode == "GET" and m:
             p = os.path.join(DATEIEN, m.group(1))
@@ -264,6 +348,12 @@ def handle(handler, methode):
             return handler.antwort(403, {"fehler": "Passwort falsch"}) or True
         if methode == "POST" and pfad == "/api/pack/anmelden":
             return handler.antwort(200, {"ok": True, "curseforge": bool(CF_KEY)}) or True
+        if methode == "POST" and pfad == "/api/pack/pakete":
+            return handler.antwort(200, katalog_admin()) or True
+        m = re.match(r"^/api/pack/(anlegen|aendern|loeschen)$", pfad)
+        if methode == "POST" and m:
+            code, obj = pack_verwalten(m.group(1), _json(handler))
+            return handler.antwort(code, obj) or True
         if methode == "POST" and pfad == "/api/pack/pruefen":
             b = _json(handler)
             e = b.get("eintraege")

@@ -3,6 +3,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var API = "../api/";
   var passwort = "";
+  var aktuell = null;      // gewaehltes Pack (Objekt aus /pakete)
   var eintraege = [];      // Ergebnis der Pruefung
   var dateienNachPfad = {}; // Pfad -> File (zum Hochladen)
   var KAT = { mods: "mod", resourcepacks: "rp", datapacks: "dp", shaderpacks: "shader", kubejs: "kubejs" };
@@ -27,10 +28,88 @@
       if (j._code !== 200) { $("anmeldeStatus").textContent = j.fehler || "Fehler"; $("anmeldeStatus").className = "fehler"; return; }
       $("anmeldeStatus").textContent = "angemeldet" + (j.curseforge ? "" : " (ohne CurseForge-Schlüssel: nur Modrinth und Server)");
       $("anmeldeStatus").className = "leise";
-      $("auswahl").hidden = false;
-      fetch("../crowns.json").then(function (r) { return r.json(); }).then(function (l) {
-        if (l && l.jvm && l.jvm.length) $("jvm").value = l.jvm.join(" ");
-      }).catch(function () {});
+      $("paketKarte").hidden = false;
+      $("katalogUrl").textContent = new URL("../katalog.json", location.href).href;
+      packsLaden();
+    });
+  };
+
+  function packsLaden(waehle) {
+    return api("pakete", { method: "POST", body: "{}", headers: { "Content-Type": "application/json" } }).then(function (j) {
+      if (j._code !== 200) { return; }
+      var box = $("packListe");
+      box.textContent = "";
+      var gefunden = null;
+      j.packs.forEach(function (p) {
+        if (aktuell && p.id === aktuell.id || waehle === p.id) gefunden = p;
+        box.appendChild(packKarte(p));
+      });
+      if (!j.packs.length) { var l = document.createElement("p"); l.className = "leise"; l.textContent = "Noch kein Pack angelegt."; box.appendChild(l); }
+      if (gefunden) waehlen(gefunden, true); else if (aktuell) { aktuell = null; $("auswahl").hidden = $("ergebnis").hidden = $("veroeff").hidden = true; }
+    });
+  }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+  function packKarte(p) {
+    var k = el("div", "pack" + (aktuell && aktuell.id === p.id ? " aktiv" : ""));
+    k.appendChild(el("h3", "", p.name));
+    k.appendChild(el("div", "kenn", p.id));
+    if (p.beschreibung) k.appendChild(el("div", "leise", p.beschreibung));
+    k.appendChild(el("div", "leise", p.version ? "Version " + p.version + ", " + p.dateien + " Dateien, Stand " + p.stand : "noch nicht veröffentlicht"));
+    var ab = el("span", "abzeichen" + (p.sichtbar && p.version ? "" : " aus"), !p.version ? "nicht im Katalog (leer)" : p.sichtbar ? "im Katalog sichtbar" : "versteckt");
+    k.appendChild(ab);
+    var kn = el("div", "knoepfe");
+    var b1 = el("button", "", "Bearbeiten"); b1.onclick = function () { waehlen(p); };
+    var b2 = el("button", "zweit", p.sichtbar ? "Verstecken" : "Zeigen");
+    b2.onclick = function () { pakAktion("aendern", { id: p.id, sichtbar: !p.sichtbar }); };
+    var b3 = el("button", "zweit", "Umbenennen");
+    b3.onclick = function () {
+      var n = prompt("Neuer Anzeigename", p.name); if (!n || !n.trim()) return;
+      var d = prompt("Beschreibung", p.beschreibung || ""); pakAktion("aendern", { id: p.id, name: n.trim(), beschreibung: d === null ? p.beschreibung : d });
+    };
+    var b4 = el("button", "zweit", "Löschen");
+    b4.onclick = function () { if (confirm("„" + p.name + "“ aus dem Katalog löschen? Die Dateien auf dem Server bleiben liegen.")) pakAktion("loeschen", { id: p.id }); };
+    [b1, b2, b3, b4].forEach(function (b) { kn.appendChild(b); });
+    k.appendChild(kn);
+    return k;
+  }
+
+  function pakAktion(was, daten) {
+    return api(was, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(daten) }).then(function (j) {
+      $("paketStatus").textContent = j._code === 200 ? "" : (j.fehler || "Fehler");
+      $("paketStatus").className = j._code === 200 ? "leise" : "fehler";
+      if (j._code === 200) return packsLaden(was === "anlegen" ? daten.id : undefined);
+    });
+  }
+
+  function waehlen(p, still) {
+    var neu = !aktuell || aktuell.id !== p.id;
+    aktuell = p;
+    $("packName").textContent = p.name;
+    if (neu) {
+      eintraege = []; dateienNachPfad = {};
+      $("tabelle").textContent = ""; $("ergebnis").hidden = true; $("veroeff").hidden = true; $("leseStatus").textContent = ""; $("veroeffStatus").textContent = "";
+      $("ordner").value = "";
+      $("jvm").value = (p.jvm || []).join(" ");
+      $("instanzNamen").value = (p.instanzen && p.instanzen.length ? p.instanzen : [p.name]).join(", ");
+    }
+    $("auswahl").hidden = false;
+    Array.prototype.forEach.call($("packListe").children, function (c) { c.classList.toggle("aktiv", c.querySelector && c.querySelector(".kenn") && c.querySelector(".kenn").textContent === p.id); });
+    if (!still) $("auswahl").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  $("neuAnlegen").onclick = function () {
+    var id = $("neuId").value.trim().toLowerCase();
+    var name = $("neuName").value.trim();
+    pakAktion("anlegen", { id: id, name: name || id, beschreibung: $("neuBeschr").value.trim() }).then(function () {
+      if ($("paketStatus").className === "leise") { $("neuId").value = $("neuName").value = $("neuBeschr").value = ""; }
+    });
+  };
+  $("kopieren").onclick = function () {
+    var u = $("katalogUrl").textContent, b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { b.textContent = "Kopiert"; setTimeout(function () { b.textContent = "Kopieren"; }, 1500); }, function () {
+      var r = document.createRange(); r.selectNodeContents($("katalogUrl")); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
     });
   };
   $("passwort").addEventListener("keydown", function (e) { if (e.key === "Enter") $("anmelden").click(); });
@@ -187,10 +266,12 @@
     if (!confirm(drin.length + " Dateien veröffentlichen" + (ohne ? ", davon " + ohne + " ohne automatische Quelle" : "") + "?")) return;
     var b = this; b.disabled = true;
     var jvm = $("jvm").value.trim().split(/\s+/).filter(Boolean);
-    api("veroeffentlichen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eintraege: drin, jvm: jvm }) }).then(function (j) {
+    api("veroeffentlichen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pack: aktuell.id, eintraege: drin, jvm: jvm,
+      instanzen: $("instanzNamen").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean) }) }).then(function (j) {
       b.disabled = false;
-      $("veroeffStatus").textContent = j._code === 200 ? "Veröffentlicht: Pack-Version " + j.version + " mit " + j.dateien + " Dateien. Die Spieler bekommen sie beim nächsten Lauf des Helfers." : (j.fehler || "Fehler");
+      $("veroeffStatus").textContent = j._code === 200 ? "Veröffentlicht: " + aktuell.name + " Version " + j.version + " mit " + j.dateien + " Dateien. Die Spieler bekommen sie beim nächsten Lauf des Helfers." : (j.fehler || "Fehler");
       $("veroeffStatus").className = j._code === 200 ? "leise" : "fehler";
+      if (j._code === 200) packsLaden();
     });
   };
 })();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Modpack verwalten</title>
+<title>Modpacks verwalten</title>
 <link rel="icon" href="../../flagge/logo.png">
 <style>
   :root { --bg:#16130f; --karte:#221d17; --rand:#3a3128; --text:#efe6d8; --leise:#a89b88; --gold:#d8a74a; --gruen:#4caf6a; --rot:#d0574b; --blau:#4f8fd8; }
@@ -38,6 +38,19 @@
   .hoch input[type=text] { width:260px; }
   .tabwrap { max-height:60vh; overflow:auto; }
   .zahlen span { margin-right:14px; }
+  .packs { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin:12px 0; }
+  .pack { background:#1a1611; border:1px solid var(--rand); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:6px; }
+  .pack.aktiv { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset; }
+  .pack h3 { margin:0; font-size:1.05rem; }
+  .pack .kenn { font-family:ui-monospace,Consolas,monospace; font-size:.8rem; color:var(--leise); }
+  .pack .knoepfe { display:flex; gap:6px; margin-top:auto; padding-top:8px; flex-wrap:wrap; }
+  .pack button { padding:6px 10px; font-size:.85rem; }
+  .abzeichen { display:inline-block; padding:1px 8px; border-radius:99px; font-size:.78rem; font-weight:600; background:rgba(76,175,106,.2); color:#7fd69a; }
+  .abzeichen.aus { background:rgba(168,155,136,.18); color:var(--leise); }
+  .adresse { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .adresse code { background:#120f0c; border:1px solid var(--rand); border-radius:8px; padding:7px 10px; overflow-wrap:anywhere; }
+  .neu { display:grid; grid-template-columns:200px 1fr auto; gap:8px; margin-top:6px; }
+  @media (max-width:700px) { .neu { grid-template-columns:1fr; } }
   .unten { position:sticky; bottom:0; background:var(--bg); padding:12px 0; }
 </style>
 </head>
@@ -45,8 +58,8 @@
 <header>
   <img src="../../flagge/logo.png" alt="">
   <div>
-    <h1>Modpack verwalten</h1>
-    <p class="sub">Crowns &amp; Cannons: Instanz auswählen, prüfen, veröffentlichen. Der Crowns-Helfer bringt jeden Spieler auf diesen Stand.</p>
+    <h1>Modpacks verwalten</h1>
+    <p class="sub">Packs anlegen, Instanz auswählen, prüfen, veröffentlichen. Der Modpack-Helfer bringt jeden Spieler auf den Stand der Packs, die er angehakt hat.</p>
   </div>
 </header>
 <main>
@@ -59,9 +72,25 @@
     </div>
   </section>
 
+  <section class="karte" id="paketKarte" hidden>
+    <h2>2. Packs</h2>
+    <p class="leise">Diese eine Adresse tragen die Spieler im Modpack-Helfer ein. Dort sehen sie alle sichtbaren Packs und haken an, welche aktuell gehalten werden.</p>
+    <div class="adresse"><code id="katalogUrl"></code><button class="zweit" id="kopieren">Kopieren</button></div>
+    <div class="packs" id="packListe"></div>
+    <h2 style="margin-top:14px">Neues Pack</h2>
+    <div class="neu">
+      <input type="text" id="neuId" placeholder="Kennung, z.B. mein-pack" maxlength="40">
+      <input type="text" id="neuName" placeholder="Anzeigename, z.B. Mein Modpack" maxlength="80">
+      <button id="neuAnlegen">Anlegen</button>
+    </div>
+    <input type="text" id="neuBeschr" placeholder="Beschreibung (optional)" maxlength="300" style="margin-top:8px">
+    <p id="paketStatus" class="leise"></p>
+  </section>
+
   <section class="karte" id="auswahl" hidden>
-    <h2>2. Instanz-Ordner wählen</h2>
-    <p class="leise">Den Ordner deiner CurseForge-Instanz wählen, z.B. <code>C:\curseforge\Instances\Crowns &amp; Cannons staged</code>.
+    <h2>3. Instanz-Ordner wählen für <span id="packName" style="color:var(--gold)"></span></h2>
+    
+    <p class="leise">Den Ordner deiner CurseForge-Instanz wählen, z.B. <code>C:\curseforge\Instances\Mein Modpack</code>.
       Gelesen werden <code>mods</code>, <code>resourcepacks</code>, <code>datapacks</code>, <code>shaderpacks</code> und <code>kubejs</code>.
       Die Prüfsummen rechnet dein Browser aus, hochgeladen wird nur, was du ausdrücklich auf den Server legst.</p>
     <div class="zeile">
@@ -71,7 +100,7 @@
   </section>
 
   <section class="karte" id="ergebnis" hidden>
-    <h2>3. Prüfen</h2>
+    <h2>4. Prüfen</h2>
     <p class="zahlen" id="zahlen"></p>
     <div class="zeile" style="margin-bottom:8px">
       <label class="leise">Anzeigen:
@@ -92,7 +121,9 @@
   </section>
 
   <section class="karte" id="veroeff" hidden>
-    <h2>4. Veröffentlichen</h2>
+    <h2>5. Veröffentlichen</h2>
+    <label class="leise" for="instanzNamen">Instanz-Namen (Anfänge, mit Komma getrennt; so erkennt der Helfer die Instanz des Spielers)</label>
+    <input type="text" id="instanzNamen" placeholder="Mein Modpack">
     <label class="leise" for="jvm">Java-Argumente (mit Leerzeichen getrennt)</label>
     <input type="text" id="jvm" placeholder="-Dorg.lwjgl.system.allocator=system">
     <p class="leise">Dateien ohne Quelle kommen trotzdem ins Pack: Der Helfer zeigt den Spielern dann den Download-Link und holt die Datei aus ihrem Downloads-Ordner.</p>
