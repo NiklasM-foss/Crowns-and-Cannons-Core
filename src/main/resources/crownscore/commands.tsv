@@ -272,3 +272,11 @@
 /startpaket testen	ADMIN	Das Paket selbst bekommen.
 /startpaket geben <Spieler>	ADMIN	Das Paket einem Spieler von Hand geben.
 /startpaket leeren	ADMIN	Alles aus dem Startpaket entfernen.
+
+@rueckruf	Rückruf gesperrter Items	Wenn ein Item gesperrt wird (zum Beispiel das Rezept per KubeJS entfernt), zieht der Rückruf alle vorhandenen Stücke ein: Inventar, Rüstung, Endertruhe, Rucksäcke und Shulkerkisten darin und geöffnete Truhen. Dafür gibt es die Zutaten des Rezepts zurück, bei Mekanism-Ausrüstung auch die eingebauten Module, in einem Rucksack. Spieler im Kreativmodus werden nicht durchsucht.
+/rueckruf liste	ADMIN	Zurückgerufene Items und wie viele schon eingezogen wurden.
+/rueckruf hinzufuegen <Item>	ADMIN	Item zurückrufen. Online sofort, alle anderen beim nächsten Login.
+/rueckruf entfernen <Item>	ADMIN	Rückruf aufheben.
+/rueckruf vorschau <Item>	ADMIN	Zeigt, welche Zutaten es pro Stück zurückgibt. Findet das Rezept auch, wenn KubeJS es entfernt hat.
+/rueckruf pruefen	ADMIN	Alle Spieler online sofort durchsuchen.
+/rueckruf protokoll	ADMIN	Die letzten Einziehungen mit Spieler und Anzahl.

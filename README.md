@@ -47,6 +47,7 @@ in der Liste noch in der Tab-Vervollständigung auf (siehe Rechte).
 | Villager-Händler | `/haendler`, `kaufen <Angebot> [geld,rohstoffe]`; Admin: `/cccore haendler setzen,entfernen` | Villager |
 | Postfach | `/postfach` | |
 | Startpaket | Admin: `/startpaket` (bearbeiten), `uebernehmen`, `geld <Betrag>`, `an,aus`, `info`, `testen`, `geben <Spieler>`, `leeren` | |
+| Rückruf | Admin: `/rueckruf liste`, `hinzufuegen <Item>`, `entfernen <Item>`, `vorschau <Item>`, `pruefen`, `protokoll` | |
 | Warenbörse | `/boerse`, Rechtsklick auf einen Börsenanschluss: Angebote, Gesuche, Abholfach | |
 | Navi | `/navi <Stadt>`, `/navi <x> <z>`, `/navi stopp`, Rechtsklick auf der World Map: Navi hierher | |
 | Flaggen | `/nation flagge`, `flagge anwenden <Code>`, `flagge entfernen`, `/umhang [an,aus]`; Admin: `/cccore flaggen [annehmen,ablehnen,vorschau]` | |
@@ -370,6 +371,24 @@ Update schon gespielt hat, bekommt also nichts.
 
 Jeder Gegenstand landet auf seinem Platz. Ist der belegt, kommt er irgendwo ins
 Inventar, ist alles voll, fällt er vor die Füße.
+
+## Rückruf gesperrter Items (`/rueckruf`)
+
+Wird ein Item nachträglich gesperrt, etwa die MekaSuit über `kubejs/server_scripts/ruestungen_bann.js`,
+behalten alle ihre schon gebauten Stücke. `/rueckruf hinzufuegen mekanism:mekasuit_helmet` ändert das:
+
+- Eingezogen wird aus Inventar, Rüstungsplätzen, Zweithand, Endertruhe, aus Rucksäcken und Shulkerkisten
+  darin und aus jeder Truhe oder Maschine, die jemand öffnet. Spieler online sofort und danach jede
+  Minute, alle anderen beim nächsten Login. Spieler im Kreativmodus werden nicht durchsucht.
+- Zurück gibt es die Zutaten des Rezepts (bei Tags das erste passende Item), bei Mekanism-Ausrüstung
+  zusätzlich alle eingebauten Module. Das Rezept wird auch gefunden, wenn KubeJS es entfernt hat, dann aus
+  den Rezeptdateien der Mod. `/rueckruf vorschau <Item>` zeigt vorher, was es gibt.
+- Alles kommt in einen Rucksack von Sophisticated Backpacks (der kleinste, der reicht, ohne die Mod eine
+  Shulkerkiste) namens „Rückruf: Erstattung“. Ist das Inventar voll, liegt er im `/postfach`.
+- Der Spieler bekommt eine Chatmeldung, `/rueckruf protokoll` zeigt, wem was eingezogen wurde.
+
+Für die MekaSuit also alle vier Teile zurückrufen: `mekasuit_helmet`, `mekasuit_bodyarmor`,
+`mekasuit_pants`, `mekasuit_boots` (jeweils mit `mekanism:` davor).
 
 ## Crowns-Menü (Taste K, `/cccore menue`)
 

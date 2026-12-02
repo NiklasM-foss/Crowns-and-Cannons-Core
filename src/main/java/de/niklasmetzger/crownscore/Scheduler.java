@@ -54,6 +54,7 @@ public class Scheduler {
             sicher("Discord-Bot", () -> de.niklasmetzger.crownscore.discord.DiscordBot.everyMinute(server));
             sicher("Boersen-Fristen", () -> de.niklasmetzger.crownscore.boerse.BoerseService.everyMinute(server));
             sicher("Zeitung", () -> de.niklasmetzger.crownscore.zeitung.ZeitungService.everyMinute(server));
+            sicher("Rueckruf", () -> de.niklasmetzger.crownscore.rueckruf.RueckrufService.everyMinute(server));
         }
     }
 }

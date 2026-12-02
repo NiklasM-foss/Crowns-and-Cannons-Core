@@ -155,6 +155,9 @@ public class SelfTest {
         })).then(Commands.literal("startpaket").executes(ctx -> {
             startpaket(ctx.getSource().getServer());
             return 1;
+        })).then(Commands.literal("rueckruf").executes(ctx -> {
+            rueckruf(ctx.getSource().getServer());
+            return 1;
         })).then(Commands.literal("boersedemo").executes(ctx -> {
             boerseDemo(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException(), false);
             return 1;
@@ -2959,6 +2962,131 @@ public class SelfTest {
                 sp.aktiv = altAktiv;
                 sp.erhalten.remove(D_ID);
                 sp.setDirty();
+            }
+        });
+    }
+
+    /** Rueckruf: Rezept (geladen und aus Mod-Dateien), Module, Einziehen aus Inventar/Endertruhe/Rucksack/Shulker, Erstattung. */
+    private void rueckruf(MinecraftServer srv) {
+        server = srv;
+        lvl = srv.overworld();
+        pass = fail = 0;
+        steps.clear();
+        LOG.info("[CCTEST] START Rueckruf");
+        step("Rueckruf", () -> {
+            var rd = de.niklasmetzger.crownscore.rueckruf.RueckrufData.get(server);
+            var helm = de.niklasmetzger.crownscore.rueckruf.RueckrufService.item("mekanism:mekasuit_helmet");
+            var schuhe = de.niklasmetzger.crownscore.rueckruf.RueckrufService.item("mekanism:mekasuit_boots");
+            var hose = de.niklasmetzger.crownscore.rueckruf.RueckrufService.item("mekanism:mekasuit_pants");
+            var brust = de.niklasmetzger.crownscore.rueckruf.RueckrufService.item("mekanism:mekasuit_bodyarmor");
+            var rucksackItem = de.niklasmetzger.crownscore.rueckruf.RueckrufService.item("sophisticatedbackpacks:backpack");
+            if (helm == null || schuhe == null || hose == null || brust == null || rucksackItem == null) {
+                check("Rueckruf: Mekanism und Sophisticated Backpacks geladen", false, "fehlen auf dem Testserver");
+                return;
+            }
+            FakePlayer e = fake(D_ID, "TestDelta");
+            var alt = new java.util.LinkedHashSet<>(rd.items);
+            int altProt = rd.protokoll.size();
+            java.util.function.Function<java.util.List<ItemStack>, String> txt = l -> {
+                StringBuilder b = new StringBuilder();
+                for (ItemStack x : l) b.append(x.getCount()).append("x").append(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(x.getItem())).append(" ");
+                return b.toString();
+            };
+            java.util.function.BiFunction<java.util.List<ItemStack>, String, Integer> zahl = (l, id) -> {
+                int n = 0;
+                for (ItemStack x : l) if (id.equals(String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(x.getItem())))) n += x.getCount();
+                return n;
+            };
+            try {
+                de.niklasmetzger.crownscore.rueckruf.RueckrufService.cacheLeeren();
+                var er = de.niklasmetzger.crownscore.rueckruf.RueckrufService.erstattung(server, helm);
+                check("Rueckruf: Rezept MekaSuit-Helm gefunden (4 HDPE, Netheritehelm)", er.isPresent()
+                        && zahl.apply(er.get().zutaten(), "mekanism:hdpe_sheet") == 4 && zahl.apply(er.get().zutaten(), "minecraft:netherite_helmet") == 1,
+                        er.map(x -> txt.apply(x.zutaten())).orElse("leer"));
+                var datei = de.niklasmetzger.crownscore.rueckruf.RueckrufService.ausDateien(server, helm);
+                check("Rueckruf: Rezept auch aus der Mod-Datei (wenn KubeJS es entfernt)", datei != null
+                        && zahl.apply(datei.zutaten(), "mekanism:hdpe_sheet") == 4, datei == null ? "null" : txt.apply(datei.zutaten()) + datei.quelle());
+                ItemStack mitModul = new ItemStack(helm);
+                net.minecraft.nbt.CompoundTag mods = new net.minecraft.nbt.CompoundTag();
+                net.minecraft.nbt.CompoundTag eu = new net.minecraft.nbt.CompoundTag();
+                eu.putInt("amount", 4);
+                eu.putBoolean("enabled", true);
+                mods.put("mekanism:energy_unit", eu);
+                mitModul.getOrCreateTagElement("mekData").put("modules", mods);
+                var zurueck = de.niklasmetzger.crownscore.rueckruf.RueckrufService.erstattungFuer(server, mitModul);
+                check("Rueckruf: eingebaute Module kommen mit zurueck", zahl.apply(zurueck, "mekanism:module_energy_unit") == 4
+                        && zahl.apply(zurueck, "mekanism:hdpe_sheet") == 4, txt.apply(zurueck));
+
+                var inv = e.getInventory();
+                inv.clearContent();
+                e.getEnderChestInventory().clearContent();
+                CrownsData.get(server).nachrichten.removeIf(n -> D_ID.equals(n.an));
+                rd.items.clear();
+                rd.items.add("mekanism:mekasuit_helmet");
+                rd.items.add("mekanism:mekasuit_boots");
+                rd.items.add("mekanism:mekasuit_pants");
+                rd.items.add("mekanism:mekasuit_bodyarmor");
+                inv.setItem(39, mitModul.copy());
+                ItemStack beutel = new ItemStack(rucksackItem);
+                var h = beutel.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).orElse(null);
+                check("Rueckruf: Rucksack hat einen Item-Handler", h != null, "");
+                if (h != null) h.insertItem(0, new ItemStack(schuhe), false);
+                inv.setItem(5, beutel);
+                e.getEnderChestInventory().setItem(3, new ItemStack(hose));
+                ItemStack kiste = new ItemStack(net.minecraft.world.item.Items.SHULKER_BOX);
+                net.minecraft.nbt.ListTag kl = new net.minecraft.nbt.ListTag();
+                net.minecraft.nbt.CompoundTag kt = new ItemStack(schuhe).save(new net.minecraft.nbt.CompoundTag());
+                kt.putByte("Slot", (byte) 0);
+                kl.add(kt);
+                kiste.getOrCreateTagElement("BlockEntityTag").put("Items", kl);
+                inv.setItem(6, kiste);
+                inv.setItem(7, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 5));
+                var weg = de.niklasmetzger.crownscore.rueckruf.RueckrufService.einziehen(e);
+                check("Rueckruf: Ruestung, Endertruhe, Rucksack und Shulker durchsucht (4 Stueck)", weg.size() == 4, txt.apply(weg));
+                boolean nochDa = false;
+                for (int i = 0; i < inv.getContainerSize(); i++) if (rd.items.contains(String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(inv.getItem(i).getItem())))) nochDa = true;
+                check("Rueckruf: nichts Gesperrtes mehr im Inventar, Endertruhe leer, Rest bleibt", !nochDa && e.getEnderChestInventory().getItem(3).isEmpty()
+                        && inv.getItem(7).getCount() == 5, "");
+                var hNach = inv.getItem(5).getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).orElse(null);
+                check("Rueckruf: eigener Rucksack ist leer, nicht weg", hNach != null && hNach.getStackInSlot(0).isEmpty(), "");
+                check("Rueckruf: Shulker ist leer", inv.getItem(6).getTagElement("BlockEntityTag").getList("Items", 10).isEmpty(), "");
+                ItemStack paket = ItemStack.EMPTY;
+                for (int i = 0; i < inv.getContainerSize(); i++) {
+                    ItemStack x = inv.getItem(i);
+                    if (x.getHoverName().getString().startsWith("Rückruf")) paket = x;
+                }
+                java.util.List<ItemStack> inhalt = new java.util.ArrayList<>();
+                if (!paket.isEmpty()) {
+                    var hp = paket.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).orElse(null);
+                    if (hp != null) for (int i = 0; i < hp.getSlots(); i++) if (!hp.getStackInSlot(i).isEmpty()) inhalt.add(hp.getStackInSlot(i));
+                }
+                check("Rueckruf: Erstattung als Sophisticated-Rucksack im Inventar",
+                        String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(paket.getItem())).startsWith("sophisticatedbackpacks:"),
+                        String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(paket.getItem())));
+                check("Rueckruf: Rucksack enthaelt Zutaten aller 4 Stuecke plus Module", zahl.apply(inhalt, "mekanism:module_energy_unit") == 4
+                        && zahl.apply(inhalt, "minecraft:netherite_helmet") == 1 && zahl.apply(inhalt, "minecraft:netherite_boots") == 2
+                        && zahl.apply(inhalt, "minecraft:netherite_leggings") == 1, txt.apply(inhalt));
+                check("Rueckruf: protokolliert", rd.protokoll.size() == altProt + 4, rd.protokoll.size() - altProt + "");
+
+                inv.clearContent();
+                for (int i = 0; i < 36; i++) inv.setItem(i, new ItemStack(net.minecraft.world.item.Items.DIRT, 64));
+                inv.setItem(38, new ItemStack(brust));
+                de.niklasmetzger.crownscore.rueckruf.RueckrufService.einziehen(e);
+                boolean post = CrownsData.get(server).nachrichten.stream().anyMatch(n -> D_ID.equals(n.an) && !n.anhang.isEmpty());
+                check("Rueckruf: Inventar voll, Rucksack kommt ins Postfach", post && inv.getItem(38).isEmpty(), "");
+                e.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                inv.setItem(38, new ItemStack(brust));
+                de.niklasmetzger.crownscore.rueckruf.RueckrufService.einziehen(e);
+                check("Rueckruf: Kreativmodus wird nicht durchsucht", !inv.getItem(38).isEmpty(), "");
+                e.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            } finally {
+                rd.items.clear();
+                rd.items.addAll(alt);
+                while (rd.protokoll.size() > altProt) rd.protokoll.remove(rd.protokoll.size() - 1);
+                rd.setDirty();
+                e.getInventory().clearContent();
+                e.getEnderChestInventory().clearContent();
+                CrownsData.get(server).nachrichten.removeIf(n -> D_ID.equals(n.an));
             }
         });
     }
