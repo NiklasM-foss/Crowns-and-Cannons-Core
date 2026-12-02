@@ -72,9 +72,38 @@ public final class RueckrufService {
     }
 
     public static boolean gesperrt(MinecraftServer server, ItemStack s) {
+        return !s.isEmpty() && sperre(server).contains(s.getItem());
+    }
+
+    private static java.util.Set<Item> sperre = java.util.Set.of();
+    private static java.util.Set<String> sperreStand = java.util.Set.of();
+
+    /** Gesperrte Items als Item-Menge, neu gebaut nur wenn sich die Liste aendert (wird jeden Tick gebraucht). */
+    static java.util.Set<Item> sperre(MinecraftServer server) {
+        java.util.Set<String> ids = RueckrufData.get(server).items;
+        if (!ids.equals(sperreStand)) {
+            java.util.Set<Item> m = new java.util.HashSet<>();
+            for (String id : ids) {
+                Item i = item(id);
+                if (i != null) m.add(i);
+            }
+            sperre = m;
+            sperreStand = java.util.Set.copyOf(ids);
+        }
+        return sperre;
+    }
+
+    /** Schneller Blick: liegt im Inventar oder am Mauszeiger etwas Gesperrtes? */
+    static boolean schnell(ServerPlayer p) {
+        java.util.Set<Item> s = sperre(p.server);
         if (s.isEmpty()) return false;
-        ResourceLocation rl = ForgeRegistries.ITEMS.getKey(s.getItem());
-        return rl != null && RueckrufData.get(server).items.contains(rl.toString());
+        Inventory inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack x = inv.getItem(i);
+            if (!x.isEmpty() && s.contains(x.getItem())) return true;
+        }
+        ItemStack maus = p.containerMenu.getCarried();
+        return !maus.isEmpty() && s.contains(maus.getItem());
     }
 
     // ------------------------------------------------------------------ Rezept finden
@@ -207,6 +236,11 @@ public final class RueckrufService {
         container(server, inv, weg, 0);
         container(server, p.getEnderChestInventory(), weg, 0);
         if (p.containerMenu != p.inventoryMenu) menue(server, p.containerMenu, inv, weg);
+        ItemStack maus = p.containerMenu.getCarried();
+        if (gesperrt(server, maus)) {
+            weg.add(maus.copy());
+            p.containerMenu.setCarried(ItemStack.EMPTY);
+        }
         if (!weg.isEmpty()) {
             inv.setChanged();
             p.inventoryMenu.broadcastChanges();
@@ -404,6 +438,14 @@ public final class RueckrufService {
     }
 
     public static final class Events {
+        /** Sobald ein gesperrtes Item ins Inventar kommt (aufheben, aus der Truhe, /give, herstellen), sofort einziehen. */
+        @SubscribeEvent
+        public void onTick(net.minecraftforge.event.TickEvent.PlayerTickEvent e) {
+            if (e.phase != net.minecraftforge.event.TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
+            if (p.isCreative() || p.isSpectator() || !schnell(p)) return;
+            einziehen(p);
+        }
+
         @SubscribeEvent
         public void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;

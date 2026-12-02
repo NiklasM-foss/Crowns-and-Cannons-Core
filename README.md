@@ -377,6 +377,8 @@ Inventar, ist alles voll, fällt er vor die Füße.
 Wird ein Item nachträglich gesperrt, etwa die MekaSuit über `kubejs/server_scripts/ruestungen_bann.js`,
 behalten alle ihre schon gebauten Stücke. `/rueckruf hinzufuegen mekanism:mekasuit_helmet` ändert das:
 
+- Sobald ein gesperrtes Item ins Inventar kommt (aufheben, aus einer Truhe nehmen, `/give`), wird es
+  im selben Moment eingezogen und erstattet.
 - Eingezogen wird aus Inventar, Rüstungsplätzen, Zweithand, Endertruhe, aus Rucksäcken und Shulkerkisten
   darin und aus jeder Truhe oder Maschine, die jemand öffnet. Spieler online sofort und danach jede
   Minute, alle anderen beim nächsten Login. Spieler im Kreativmodus werden nicht durchsucht.

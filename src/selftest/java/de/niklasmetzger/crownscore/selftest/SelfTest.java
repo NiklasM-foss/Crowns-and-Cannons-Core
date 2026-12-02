@@ -3079,6 +3079,20 @@ public class SelfTest {
                 de.niklasmetzger.crownscore.rueckruf.RueckrufService.einziehen(e);
                 check("Rueckruf: Kreativmodus wird nicht durchsucht", !inv.getItem(38).isEmpty(), "");
                 e.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                inv.clearContent();
+                CrownsData.get(server).nachrichten.removeIf(n -> D_ID.equals(n.an));
+                var ev = new de.niklasmetzger.crownscore.rueckruf.RueckrufService.Events();
+                ev.onTick(new net.minecraftforge.event.TickEvent.PlayerTickEvent(net.minecraftforge.event.TickEvent.Phase.END, e));
+                check("Rueckruf: sauberes Inventar bleibt unberuehrt", inv.isEmpty(), "");
+                inv.setItem(12, new ItemStack(brust));
+                ev.onTick(new net.minecraftforge.event.TickEvent.PlayerTickEvent(net.minecraftforge.event.TickEvent.Phase.END, e));
+                boolean erstattet = false;
+                for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).getHoverName().getString().startsWith("Rückruf")) erstattet = true;
+                check("Rueckruf: sofort im naechsten Tick eingezogen und erstattet", inv.getItem(12).isEmpty() && erstattet, "");
+                e.containerMenu.setCarried(new ItemStack(brust));
+                ev.onTick(new net.minecraftforge.event.TickEvent.PlayerTickEvent(net.minecraftforge.event.TickEvent.Phase.END, e));
+                check("Rueckruf: auch am Mauszeiger", e.containerMenu.getCarried().isEmpty(), "");
+                e.containerMenu.setCarried(ItemStack.EMPTY);
             } finally {
                 rd.items.clear();
                 rd.items.addAll(alt);

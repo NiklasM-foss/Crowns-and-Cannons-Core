@@ -2,7 +2,7 @@
 
 ## 1.14.0
 
-- **Rückruf gesperrter Items** (`/rueckruf`): Ist ein Item gesperrt, zum Beispiel die MekaSuit per KubeJS, zieht der Rückruf alle vorhandenen Stücke ein (Inventar, Rüstung, Endertruhe, Rucksäcke, Shulkerkisten, geöffnete Truhen) und erstattet die Zutaten des Rezepts plus eingebaute Mekanism-Module in einem Rucksack. Das Rezept wird auch gefunden, wenn KubeJS es entfernt hat.
+- **Rückruf gesperrter Items** (`/rueckruf`): Ist ein Item gesperrt, zum Beispiel die MekaSuit per KubeJS, zieht der Rückruf alle vorhandenen Stücke ein (Inventar, Rüstung, Endertruhe, Rucksäcke, Shulkerkisten, geöffnete Truhen) sofort, sobald es ins Inventar kommt, und erstattet die Zutaten des Rezepts plus eingebaute Mekanism-Module in einem Rucksack. Das Rezept wird auch gefunden, wenn KubeJS es entfernt hat.
 
 ## 1.13.0
 
